@@ -6,6 +6,8 @@ import '../../../core/models/user.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../feed/widgets/user_avatar.dart';
+import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/skeleton.dart';
 
 /// The people this user has blocked — lets them see who, and undo it.
 class BlockedUsersScreen extends StatefulWidget {
@@ -60,13 +62,15 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
         _blocked = _blocked.where((u) => u.id != user.id).toList();
         _unblockingId = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(content: Text('${user.name} has been unblocked.')),
       );
     } catch (_) {
       if (!mounted) return;
       setState(() => _unblockingId = null);
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text('Could not unblock ${user.name}.'),
           backgroundColor: AppColors.error,
@@ -85,7 +89,10 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return const Padding(
+        padding: EdgeInsets.all(20),
+        child: SkeletonCards(count: 4, cardHeight: 70),
+      );
     }
 
     if (_errorMessage != null && _blocked.isEmpty) {
@@ -115,8 +122,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadii.tile),
-              border: Border.all(color: AppColors.border),
-              boxShadow: AppShadows.subtle,
+              boxShadow: AppShadows.card,
             ),
             child: Row(
               children: [

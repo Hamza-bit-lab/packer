@@ -7,6 +7,7 @@ import '../../../core/widgets/status_pill.dart';
 import '../../profile/screens/public_profile_screen.dart';
 import 'date_format.dart';
 import 'route_row.dart';
+import 'trip_tags.dart';
 import 'user_avatar.dart';
 import 'id_verified_badge.dart';
 import 'verified_badge.dart';
@@ -33,16 +34,15 @@ class TripCard extends StatelessWidget {
       children: [
         Material(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadii.tile),
+          borderRadius: BorderRadius.circular(AppRadii.card),
           child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadii.tile),
+            borderRadius: BorderRadius.circular(AppRadii.card),
             onTap: onTap,
             child: Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadii.tile),
-                border: Border.all(color: AppColors.border),
-                boxShadow: AppShadows.subtle,
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                boxShadow: AppShadows.card,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -89,11 +89,12 @@ class TripCard extends StatelessWidget {
                                         ],
                                       ],
                                     ),
+                                    TripTags(trip: trip),
                                     Row(
                                       children: [
                                         Icon(
                                           Icons.star_rounded,
-                                          color: AppColors.secondary,
+                                          color: AppColors.star,
                                           size: 15,
                                         ),
                                         const SizedBox(width: 2),
@@ -177,26 +178,10 @@ class TripCard extends StatelessWidget {
                         color: AppColors.onMintTint,
                       ),
                       StatusPill(
-                        icon: trip.pickupMethod == PickupMethod.travelerPicksUp
-                            ? Icons.luggage_outlined
-                            : Icons.outbox_outlined,
-                        label: trip.pickupMethod == PickupMethod.travelerPicksUp
-                            ? 'Collects'
-                            : 'Drop-off',
-                        color: AppColors.onSkyTint,
-                      ),
-                      StatusPill(
-                        icon:
-                            trip.deliveryMethod ==
-                                DeliveryMethod.travelerDelivers
-                            ? Icons.delivery_dining_rounded
-                            : Icons.storefront_outlined,
+                        icon: Icons.luggage_outlined,
                         label:
-                            trip.deliveryMethod ==
-                                DeliveryMethod.travelerDelivers
-                            ? 'Delivers'
-                            : 'Pickup',
-                        color: AppColors.onPeachTint,
+                            '${trip.pickupMethod == PickupMethod.travelerPicksUp ? 'Collects' : 'Drop-off'} · ${trip.deliveryMethod == DeliveryMethod.travelerDelivers ? 'Delivers' : 'Pickup'}',
+                        color: AppColors.onSkyTint,
                       ),
                     ],
                   ),
@@ -209,9 +194,10 @@ class TripCard extends StatelessWidget {
                           TextSpan(
                             text: trip.ratePerKg.toStringAsFixed(0),
                             style: TextStyle(
-                              color: AppColors.primary,
+                              color: AppColors.textPrimary,
                               fontWeight: FontWeight.w800,
-                              fontSize: 16,
+                              fontSize: 19,
+                              letterSpacing: -0.4,
                             ),
                           ),
                           TextSpan(

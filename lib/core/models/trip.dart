@@ -51,6 +51,8 @@ class Trip {
     this.viewsCount = 0,
     this.deliveryMethod = DeliveryMethod.receiverPickup,
     this.pickupMethod = PickupMethod.travelerPicksUp,
+    this.ticketVerified = false,
+    this.ticketStatus,
   });
 
   factory Trip.fromJson(Map<String, dynamic> json) {
@@ -73,6 +75,8 @@ class Trip {
       pickupMethod: pickupMethodFromString(
         json['pickup_method'] as String? ?? 'traveler_picks_up',
       ),
+      ticketVerified: json['ticket_verified'] as bool? ?? false,
+      ticketStatus: json['ticket_status'] as String?,
     );
   }
 
@@ -90,4 +94,10 @@ class Trip {
   final int viewsCount;
   final DeliveryMethod deliveryMethod;
   final PickupMethod pickupMethod;
+
+  /// A reviewer checked the traveler's ticket (shown to everyone).
+  final bool ticketVerified;
+
+  /// pending / approved / rejected; only sent to the trip's owner.
+  final String? ticketStatus;
 }

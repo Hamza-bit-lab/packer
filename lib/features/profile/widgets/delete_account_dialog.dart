@@ -58,7 +58,11 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      icon: Icon(Icons.delete_forever_rounded, color: AppColors.error, size: 32),
+      icon: Icon(
+        Icons.delete_forever_rounded,
+        color: AppColors.error,
+        size: 32,
+      ),
       title: const Text(
         'Delete your account?',
         textAlign: TextAlign.center,
@@ -86,7 +90,9 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
               enabled: !_isDeleting,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _delete(),
-              decoration: const InputDecoration(labelText: 'Confirm your password'),
+              decoration: const InputDecoration(
+                labelText: 'Confirm your password',
+              ),
             ),
             if (_errorMessage != null) ...[
               const SizedBox(height: 8),

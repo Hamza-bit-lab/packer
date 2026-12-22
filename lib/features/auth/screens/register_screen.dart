@@ -6,7 +6,8 @@ import '../../../core/widgets/country_field.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_text_field.dart';
-import '../widgets/fade_slide_in.dart';
+import '../../../core/widgets/motion.dart';
+import '../../../core/widgets/app_toast.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -19,7 +20,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   String? _country;
 
@@ -27,7 +27,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _phoneController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -39,7 +38,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final success = await auth.register(
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
-      phoneNumber: _phoneController.text.trim(),
       country: _country!,
       password: _passwordController.text,
     );
@@ -50,7 +48,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     if (!success && mounted && auth.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(auth.errorMessage!),
           backgroundColor: AppColors.error,
@@ -130,19 +129,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(height: 24),
                         const _FieldGroupLabel('Contact details'),
                         const SizedBox(height: 12),
-                        AuthTextField(
-                          label: 'Phone number',
-                          icon: Icons.phone_outlined,
-                          controller: _phoneController,
-                          keyboardType: TextInputType.phone,
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Phone number is required';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
                         CountryField(
                           initialValue: _country,
                           onChanged: (value) => _country = value,

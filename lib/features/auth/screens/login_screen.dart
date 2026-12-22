@@ -6,13 +6,16 @@ import '../providers/auth_provider.dart';
 import '../services/google_auth_service.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_text_field.dart';
-import '../widgets/fade_slide_in.dart';
+import '../../../core/widgets/motion.dart';
 import '../widgets/google_logo.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
+import '../../../core/widgets/app_toast.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.showClose = false});
+
+  final bool showClose;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -41,7 +44,8 @@ class _LoginScreenState extends State<LoginScreen> {
     );
 
     if (!success && mounted && auth.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(auth.errorMessage!),
           backgroundColor: AppColors.error,
@@ -61,7 +65,8 @@ class _LoginScreenState extends State<LoginScreen> {
       final success = await auth.loginWithGoogle(idToken);
 
       if (!success && mounted && auth.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        AppToast.show(
+          context,
           SnackBar(
             content: Text(auth.errorMessage!),
             backgroundColor: AppColors.error,
@@ -70,7 +75,8 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text('Google sign-in failed: $e'),
           backgroundColor: AppColors.error,
@@ -86,6 +92,17 @@ class _LoginScreenState extends State<LoginScreen> {
     final isSubmitting = context.watch<AuthProvider>().isSubmitting;
 
     return Scaffold(
+      appBar: widget.showClose
+          ? AppBar(
+              backgroundColor: AppColors.ink,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            )
+          : null,
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(

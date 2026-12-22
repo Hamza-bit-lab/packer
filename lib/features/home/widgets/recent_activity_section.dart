@@ -57,7 +57,7 @@ class RecentActivitySection extends StatelessWidget {
               child: Text(
                 'View all',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: AppColors.accent,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),

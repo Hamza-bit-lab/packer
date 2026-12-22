@@ -20,6 +20,8 @@ import '../widgets/delete_account_dialog.dart';
 import 'blocked_users_screen.dart';
 import 'edit_profile_screen.dart';
 import 'id_verification_screen.dart';
+import '../../../core/widgets/app_toast.dart';
+import 'my_reports_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -58,263 +60,283 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: SectionHeader(title: 'Settings'),
             ),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Go Premium — on hold, re-enable later:
-                    // const GoPremiumBanner(),
-                    // const SizedBox(height: 22),
-                    if (!user.emailVerified) ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.warning.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(AppRadii.card),
-                          border: Border.all(
-                            color: AppColors.warning.withValues(alpha: 0.2),
+              child: RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () => context.read<AuthProvider>().refreshUser(),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Go Premium — on hold, re-enable later:
+                      // const GoPremiumBanner(),
+                      // const SizedBox(height: 22),
+                      if (!user.emailVerified) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppColors.warning.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(AppRadii.card),
+                            border: Border.all(
+                              color: AppColors.warning.withValues(alpha: 0.2),
+                            ),
                           ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.mark_email_unread_outlined,
-                                  color: AppColors.warning,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 10),
-                                const Expanded(
-                                  child: Text(
-                                    'Verify your email',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13.5,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.mark_email_unread_outlined,
+                                    color: AppColors.warning,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  const Expanded(
+                                    child: Text(
+                                      'Verify your email',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13.5,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              "We've emailed you a 6-digit code. Verifying builds trust with other travelers and senders.",
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 12.5,
+                                ],
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const VerifyEmailScreen(),
+                              const SizedBox(height: 6),
+                              Text(
+                                "We've emailed you a 6-digit code. Verifying builds trust with other travelers and senders.",
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12.5,
                                 ),
                               ),
-                              child: const Text('Enter code'),
-                            ),
-                          ],
+                              const SizedBox(height: 10),
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const VerifyEmailScreen(),
+                                  ),
+                                ),
+                                child: const Text('Enter code'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                      ],
+                      const _SectionLabel('Account'),
+                      _MenuRow(
+                        icon: Icons.account_circle_outlined,
+                        label: 'Account',
+                        subtitle: 'Name, photo, phone, and email',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => EditProfileScreen(user: user),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _MenuRow(
+                        icon: user.isIdVerified
+                            ? Icons.verified_user_rounded
+                            : Icons.shield_outlined,
+                        iconColor: user.isIdVerified ? AppColors.success : null,
+                        label: user.isIdVerified
+                            ? 'ID Verified'
+                            : 'Verify Your ID',
+                        subtitle: user.isIdVerified
+                            ? 'Your identity has been confirmed'
+                            : 'Build trust with other travelers and senders',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const IdVerificationScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _MenuRow(
+                        icon: Icons.block_rounded,
+                        label: 'Blocked Users',
+                        subtitle:
+                            'Manage people you no longer want contact from',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const BlockedUsersScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _MenuRow(
+                        icon: Icons.flag_outlined,
+                        label: 'My reports',
+                        subtitle: 'See what happened to the reports you sent',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const MyReportsScreen(),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 22),
-                    ],
-                    const _SectionLabel('Account'),
-                    _MenuRow(
-                      icon: Icons.account_circle_outlined,
-                      label: 'Account',
-                      subtitle: 'Name, photo, phone, and email',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => EditProfileScreen(user: user),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _MenuRow(
-                      icon: user.isIdVerified
-                          ? Icons.verified_user_rounded
-                          : Icons.shield_outlined,
-                      iconColor: user.isIdVerified ? AppColors.success : null,
-                      label: user.isIdVerified
-                          ? 'ID Verified'
-                          : 'Verify Your ID',
-                      subtitle: user.isIdVerified
-                          ? 'Your identity has been confirmed'
-                          : 'Build trust with other travelers and senders',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const IdVerificationScreen(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _MenuRow(
-                      icon: Icons.block_rounded,
-                      label: 'Blocked Users',
-                      subtitle: 'Manage people you no longer want contact from',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const BlockedUsersScreen(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    const _SectionLabel('Notifications'),
-                    _MenuRow(
-                      icon: Icons.notifications_outlined,
-                      label: 'Notifications',
-                      subtitle: 'Choose what you get notified about',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const NotificationPreferencesScreen(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _MenuRow(
-                      icon: Icons.bookmark_border_rounded,
-                      label: 'Route Alerts',
-                      subtitle: 'Get notified about trips on saved routes',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const RouteAlertsScreen(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    const _SectionLabel('Preferences'),
-                    _MenuRow(
-                      icon: Icons.attach_money_rounded,
-                      label: 'Currency',
-                      subtitle: currency ?? 'Set your preferred currency',
-                      onTap: () => CurrencyPickerSheet.show(context),
-                    ),
-                    const SizedBox(height: 22),
-                    const _SectionLabel('Feedback'),
-                    _MenuRow(
-                      icon: Icons.lightbulb_outline_rounded,
-                      label: 'Feature Requests',
-                      subtitle: 'Suggest features and vote on ideas',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const FeatureRequestsScreen(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _MenuRow(
-                      icon: Icons.star_border_rounded,
-                      label: 'Rate the App',
-                      subtitle: "Leave a review once we're live on the store",
-                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            "We'll add this once the app is live on the store.",
+                      const _SectionLabel('Notifications'),
+                      _MenuRow(
+                        icon: Icons.notifications_outlined,
+                        label: 'Notifications',
+                        subtitle: 'Choose what you get notified about',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const NotificationPreferencesScreen(),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 22),
-                    const _SectionLabel('About'),
-                    _InfoTile(
-                      icon: Icons.info_outline_rounded,
-                      label: 'App Version',
-                      value: _appVersion ?? '…',
-                    ),
-                    const SizedBox(height: 10),
-                    _MenuRow(
-                      icon: Icons.description_outlined,
-                      label: 'Terms of Service',
-                      subtitle: 'View our terms of service',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const TermsOfServiceScreen(),
+                      const SizedBox(height: 10),
+                      _MenuRow(
+                        icon: Icons.bookmark_border_rounded,
+                        label: 'Route Alerts',
+                        subtitle: 'Get notified about trips on saved routes',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const RouteAlertsScreen(),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    _MenuRow(
-                      icon: Icons.privacy_tip_outlined,
-                      label: 'Privacy Policy',
-                      subtitle: 'View our privacy policy',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const PrivacyPolicyScreen(),
+                      const SizedBox(height: 22),
+                      const _SectionLabel('Preferences'),
+                      _MenuRow(
+                        icon: Icons.attach_money_rounded,
+                        label: 'Currency',
+                        subtitle: currency ?? 'Set your preferred currency',
+                        onTap: () => CurrencyPickerSheet.show(context),
+                      ),
+                      const SizedBox(height: 22),
+                      const _SectionLabel('Feedback'),
+                      _MenuRow(
+                        icon: Icons.lightbulb_outline_rounded,
+                        label: 'Feature Requests',
+                        subtitle: 'Suggest features and vote on ideas',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const FeatureRequestsScreen(),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    _MenuRow(
-                      icon: Icons.shield_moon_outlined,
-                      label: 'Safety Guidelines',
-                      subtitle: 'Tips for safe meetups and exchanges',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const SafetyGuidelinesScreen(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    Container(
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(AppRadii.card),
-                        border: Border.all(
-                          color: AppColors.error.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Material(
-                        color: AppColors.error.withValues(alpha: 0.05),
-                        child: InkWell(
-                          onTap: () => context.read<AuthProvider>().logout(),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.logout_rounded,
-                                  color: AppColors.error,
-                                  size: 18,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Log Out',
-                                  style: TextStyle(
-                                    color: AppColors.error,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
+                      const SizedBox(height: 10),
+                      _MenuRow(
+                        icon: Icons.star_border_rounded,
+                        label: 'Rate the App',
+                        subtitle: "Leave a review once we're live on the store",
+                        onTap: () => AppToast.show(
+                          context,
+                          const SnackBar(
+                            content: Text(
+                              "We'll add this once the app is live on the store.",
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Center(
-                      child: TextButton(
-                        onPressed: () => DeleteAccountDialog.show(context),
-                        child: Text(
-                          'Delete Account',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
+                      const SizedBox(height: 22),
+                      const _SectionLabel('About'),
+                      _InfoTile(
+                        icon: Icons.info_outline_rounded,
+                        label: 'App Version',
+                        value: _appVersion ?? '…',
+                      ),
+                      const SizedBox(height: 10),
+                      _MenuRow(
+                        icon: Icons.description_outlined,
+                        label: 'Terms of Service',
+                        subtitle: 'View our terms of service',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const TermsOfServiceScreen(),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 10),
+                      _MenuRow(
+                        icon: Icons.privacy_tip_outlined,
+                        label: 'Privacy Policy',
+                        subtitle: 'View our privacy policy',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const PrivacyPolicyScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _MenuRow(
+                        icon: Icons.shield_moon_outlined,
+                        label: 'Safety Guidelines',
+                        subtitle: 'Tips for safe meetups and exchanges',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const SafetyGuidelinesScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Container(
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadii.card),
+                          border: Border.all(
+                            color: AppColors.error.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Material(
+                          color: AppColors.error.withValues(alpha: 0.05),
+                          child: InkWell(
+                            onTap: () => context.read<AuthProvider>().logout(),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.logout_rounded,
+                                    color: AppColors.error,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Log Out',
+                                    style: TextStyle(
+                                      color: AppColors.error,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Center(
+                        child: TextButton(
+                          onPressed: () => DeleteAccountDialog.show(context),
+                          child: Text(
+                            'Delete Account',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -337,7 +359,7 @@ class _SectionLabel extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          color: AppColors.primary,
+          color: AppColors.accent,
           fontWeight: FontWeight.w800,
           fontSize: 15,
           letterSpacing: 0.1,
@@ -375,7 +397,22 @@ class _MenuRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
           child: Row(
             children: [
-              Icon(icon, size: 23, color: iconColor ?? AppColors.primary),
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: iconColor == null
+                      ? AppColors.primary
+                      : iconColor!.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: iconColor ?? AppColors.onPrimary,
+                ),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -441,7 +478,16 @@ class _InfoTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 23, color: AppColors.primary),
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: AppColors.onPrimary),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +11,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/photo_picker_field.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../feed/widgets/id_verified_badge.dart';
+import '../../../core/widgets/app_toast.dart';
+import 'liveness_capture_screen.dart';
 
 class IdVerificationScreen extends StatefulWidget {
   const IdVerificationScreen({super.key});
@@ -25,6 +29,7 @@ class _IdVerificationScreenState extends State<IdVerificationScreen> {
 
   DocumentType _documentType = DocumentType.cnic;
   String? _pickedPhotoPath;
+  LivenessResult? _liveness;
 
   @override
   void initState() {
@@ -49,16 +54,31 @@ class _IdVerificationScreenState extends State<IdVerificationScreen> {
 
   Future<void> _pickPhoto() async {
     final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
+      source: ImageSource.camera,
       imageQuality: 85,
       maxWidth: 2000,
     );
-    if (picked != null && mounted) setState(() => _pickedPhotoPath = picked.path);
+    if (picked != null && mounted)
+      setState(() => _pickedPhotoPath = picked.path);
+  }
+
+  Future<void> _takeSelfie() async {
+    final result = await Navigator.of(context).push<LivenessResult>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const LivenessCaptureScreen(),
+      ),
+    );
+    if (result != null && mounted) setState(() => _liveness = result);
   }
 
   Future<void> _submit() async {
     if (_pickedPhotoPath == null) {
-      setState(() => _errorMessage = 'Please add a photo of your document.');
+      setState(() => _errorMessage = 'Take a photo of your document first.');
+      return;
+    }
+    if (_liveness == null) {
+      setState(() => _errorMessage = 'Complete the live selfie check first.');
       return;
     }
 
@@ -74,10 +94,14 @@ class _IdVerificationScreenState extends State<IdVerificationScreen> {
       _latest = await repository.submit(
         documentType: _documentType.apiValue,
         photoPath: _pickedPhotoPath!,
+        selfiePath: _liveness!.selfiePath,
+        livenessChallenges: _liveness!.challenges,
       );
       _pickedPhotoPath = null;
+      _liveness = null;
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: const Text('Submitted for review.'),
           backgroundColor: AppColors.success,
@@ -97,7 +121,7 @@ class _IdVerificationScreenState extends State<IdVerificationScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('ID Verification')),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
+          ? Center(child: CircularProgressIndicator(color: AppColors.accent))
           : SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: _buildBody(),
@@ -189,10 +213,17 @@ class _IdVerificationScreenState extends State<IdVerificationScreen> {
           const SizedBox(height: 20),
         ],
         Text(
-          'Verify your identity with a CNIC or passport to earn an ID Verified badge — this builds trust with other travelers and senders.',
+          'Verify once to post trips, send parcels and get the ID Verified badge. Two quick steps: a photo of your document, then a live selfie.',
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
         ),
+        const SizedBox(height: 8),
+        Text(
+          'Your ID and selfie stay private. Only our review team sees them.',
+          style: TextStyle(color: AppColors.textTertiary, fontSize: 12.5),
+        ),
         const SizedBox(height: 20),
+        const _StepTitle(number: 1, title: 'Photo of your document'),
+        const SizedBox(height: 10),
         SegmentedButton<DocumentType>(
           segments: const [
             ButtonSegment(value: DocumentType.cnic, label: Text('CNIC')),
@@ -211,6 +242,18 @@ class _IdVerificationScreenState extends State<IdVerificationScreen> {
           existingUrl: null,
           onPick: _pickPhoto,
           onClear: () => setState(() => _pickedPhotoPath = null),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Take it with the camera. All four corners visible, no glare, name readable.',
+          style: TextStyle(color: AppColors.textTertiary, fontSize: 12.5),
+        ),
+        const SizedBox(height: 22),
+        const _StepTitle(number: 2, title: 'Live selfie check'),
+        const SizedBox(height: 10),
+        _SelfieTile(
+          result: _liveness,
+          onTap: _isSubmitting ? null : _takeSelfie,
         ),
         if (_errorMessage != null) ...[
           const SizedBox(height: 14),
@@ -234,6 +277,118 @@ class _IdVerificationScreenState extends State<IdVerificationScreen> {
               : const Text('Submit for Review'),
         ),
       ],
+    );
+  }
+}
+
+class _StepTitle extends StatelessWidget {
+  const _StepTitle({required this.number, required this.title});
+
+  final int number;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 12,
+          backgroundColor: AppColors.accent,
+          child: Text(
+            '$number',
+            style: const TextStyle(
+              color: AppColors.onAccent,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        ),
+      ],
+    );
+  }
+}
+
+class _SelfieTile extends StatelessWidget {
+  const _SelfieTile({required this.result, required this.onTap});
+
+  final LivenessResult? result;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = result != null;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: done ? AppColors.successSoft : AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: done ? AppColors.success : AppColors.border,
+          ),
+        ),
+        child: Row(
+          children: [
+            done
+                ? ClipOval(
+                    child: Image.file(
+                      File(result!.selfiePath),
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : Container(
+                    width: 52,
+                    height: 52,
+                    decoration: const BoxDecoration(
+                      color: AppColors.accentSoft,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.face_retouching_natural_rounded,
+                      color: AppColors.accent,
+                    ),
+                  ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    done ? 'Selfie check passed' : 'Start the selfie check',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    done
+                        ? 'Tap to redo it'
+                        : 'Blink, turn your head and smile on camera. Takes about 10 seconds.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              done ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
+              color: done ? AppColors.success : AppColors.textTertiary,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

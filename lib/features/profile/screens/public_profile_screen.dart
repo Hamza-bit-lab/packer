@@ -12,6 +12,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../feed/widgets/id_verified_badge.dart';
 import '../../feed/widgets/user_avatar.dart';
 import '../../feed/widgets/verified_badge.dart';
+import '../../../core/widgets/app_toast.dart';
 
 class PublicProfileScreen extends StatefulWidget {
   const PublicProfileScreen({super.key, required this.userId});
@@ -63,9 +64,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   }
 
   Future<void> _report() async {
-    final result = await showDialog<_ReportSubmission>(
+    final result = await showDialog<ReportSubmission>(
       context: context,
-      builder: (context) => const _ReportDialog(),
+      builder: (context) => const ReportDialog(),
     );
     if (result == null || !mounted) return;
 
@@ -76,7 +77,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         details: result.details,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: const Text(
             'Thanks — your report has been submitted for review.',
@@ -86,7 +88,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -122,7 +125,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         context.read<AuthProvider>().client,
       ).block(widget.userId);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text('${_user?.name ?? 'User'} has been blocked.'),
           backgroundColor: AppColors.success,
@@ -131,7 +135,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -168,7 +173,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return Center(child: CircularProgressIndicator(color: AppColors.accent));
     }
 
     final user = _user;
@@ -252,7 +257,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     children: [
                       Expanded(
                         child: StatBox(
-                          label: 'Rating',
+                          label: 'Rating (${user.totalReviews})',
                           value: '${user.averageRating.toStringAsFixed(1)} ★',
                           tint: AppColors.onPrimary.withValues(alpha: 0.12),
                           onTint: AppColors.onPrimary,
@@ -261,8 +266,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: StatBox(
-                          label: 'Reviews',
-                          value: '${user.totalReviews}',
+                          label: 'Sent',
+                          value: '${user.trust?.sentCompleted ?? 0}',
                           tint: AppColors.onPrimary.withValues(alpha: 0.12),
                           onTint: AppColors.onPrimary,
                         ),
@@ -270,7 +275,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: StatBox(
-                          label: 'Delivered',
+                          label: 'Carried',
                           value: '${user.completedDeliveriesCount}',
                           tint: AppColors.onPrimary.withValues(alpha: 0.12),
                           onTint: AppColors.onPrimary,
@@ -279,6 +284,34 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     ],
                   ),
                 ),
+                if (user.trust != null) ...[
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        if (user.trust!.livenessVerified)
+                          const _TrustChip(
+                            icon: Icons.face_retouching_natural_rounded,
+                            label: 'Live selfie verified',
+                          ),
+                        if (user.trust!.completionRate != null)
+                          _TrustChip(
+                            icon: Icons.task_alt_rounded,
+                            label: '${user.trust!.completionRate}% completed',
+                          ),
+                        if (user.trust!.cancelledBookings > 0)
+                          _TrustChip(
+                            icon: Icons.event_busy_rounded,
+                            label: '${user.trust!.cancelledBookings} cancelled',
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -343,8 +376,7 @@ class _RatingTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadii.tile),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.subtle,
+        boxShadow: AppShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,7 +401,7 @@ class _RatingTile extends StatelessWidget {
                     index < rating.stars
                         ? Icons.star_rounded
                         : Icons.star_border_rounded,
-                    color: AppColors.primary,
+                    color: AppColors.star,
                     size: 16,
                   ),
                 ),
@@ -389,8 +421,8 @@ class _RatingTile extends StatelessWidget {
   }
 }
 
-class _ReportSubmission {
-  _ReportSubmission({required this.reason, required this.details});
+class ReportSubmission {
+  ReportSubmission({required this.reason, required this.details});
 
   final String reason;
   final String? details;
@@ -404,14 +436,14 @@ const _reportReasons = {
   'other': 'Other',
 };
 
-class _ReportDialog extends StatefulWidget {
-  const _ReportDialog();
+class ReportDialog extends StatefulWidget {
+  const ReportDialog({super.key});
 
   @override
-  State<_ReportDialog> createState() => _ReportDialogState();
+  State<ReportDialog> createState() => ReportDialogState();
 }
 
-class _ReportDialogState extends State<_ReportDialog> {
+class ReportDialogState extends State<ReportDialog> {
   String _reason = _reportReasons.keys.first;
   final _detailsController = TextEditingController();
 
@@ -455,14 +487,44 @@ class _ReportDialogState extends State<_ReportDialog> {
         ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(
-            _ReportSubmission(
-              reason: _reason,
-              details: _detailsController.text,
-            ),
+            ReportSubmission(reason: _reason, details: _detailsController.text),
           ),
           child: const Text('Submit'),
         ),
       ],
+    );
+  }
+}
+
+class _TrustChip extends StatelessWidget {
+  const _TrustChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.onPrimary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppColors.onPrimary),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.onPrimary,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

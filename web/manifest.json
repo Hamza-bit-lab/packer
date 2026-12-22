@@ -1,6 +1,6 @@
 {
-    "name": "pack_and_carry",
-    "short_name": "pack_and_carry",
+    "name": "Packer",
+    "short_name": "Packer",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

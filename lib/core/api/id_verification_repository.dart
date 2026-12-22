@@ -16,10 +16,19 @@ class IdVerificationRepository {
   Future<IdVerification> submit({
     required String documentType,
     required String photoPath,
+    required String selfiePath,
+    required List<String> livenessChallenges,
   }) async {
-    final response = await _client.postMultipart('/id-verification', {
-      'document_type': documentType,
-    }, filePath: photoPath);
+    final response = await _client.postMultipart(
+      '/id-verification',
+      {
+        'document_type': documentType,
+        for (var i = 0; i < livenessChallenges.length; i++)
+          'liveness_challenges[$i]': livenessChallenges[i],
+      },
+      filePath: photoPath,
+      extraFiles: {'selfie': selfiePath},
+    );
     return IdVerification.fromJson(response['data'] as Map<String, dynamic>);
   }
 }

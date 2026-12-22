@@ -20,7 +20,7 @@ class StatBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: tint,
         borderRadius: BorderRadius.circular(AppRadii.tile),
@@ -34,10 +34,11 @@ class StatBox extends StatelessWidget {
             style: TextStyle(
               color: onTint,
               fontWeight: FontWeight.w800,
-              fontSize: 16,
+              fontSize: 20,
+              letterSpacing: -0.4,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
             label,
             style: TextStyle(

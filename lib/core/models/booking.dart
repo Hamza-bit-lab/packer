@@ -42,6 +42,9 @@ class Booking {
     required this.travelerPhoneNumber,
     required this.inspectionConfirmedAt,
     this.deliveryProofPhotoUrl,
+    this.pickupProofPhotoUrl,
+    this.myRatingGiven = false,
+    this.timeline = const BookingTimelineData(),
     required this.createdAt,
   });
 
@@ -61,6 +64,13 @@ class Booking {
           ? null
           : DateTime.parse(json['inspection_confirmed_at'] as String),
       deliveryProofPhotoUrl: json['delivery_proof_photo_url'] as String?,
+      pickupProofPhotoUrl: json['pickup_proof_photo_url'] as String?,
+      myRatingGiven: json['my_rating_given'] as bool? ?? false,
+      timeline: json['timeline'] is Map<String, dynamic>
+          ? BookingTimelineData.fromJson(
+              json['timeline'] as Map<String, dynamic>,
+            )
+          : const BookingTimelineData(),
       createdAt: DateTime.parse(json['created_at'] as String),
     );
   }
@@ -77,9 +87,44 @@ class Booking {
   final String? travelerPhoneNumber;
   final DateTime? inspectionConfirmedAt;
   final String? deliveryProofPhotoUrl;
+  final String? pickupProofPhotoUrl;
+  final bool myRatingGiven;
+  final BookingTimelineData timeline;
   final DateTime createdAt;
 
   bool isMineAsSender(int userId) => sender.id == userId;
 
   bool isMineAsTraveler(int userId) => traveler.id == userId;
+}
+
+/// When each step of a booking happened (null until it does).
+class BookingTimelineData {
+  const BookingTimelineData({
+    this.requestedAt,
+    this.acceptedAt,
+    this.inTransitAt,
+    this.arrivedAt,
+    this.completedAt,
+    this.cancelledAt,
+  });
+
+  factory BookingTimelineData.fromJson(Map<String, dynamic> json) {
+    DateTime? at(String key) =>
+        json[key] == null ? null : DateTime.parse(json[key] as String);
+    return BookingTimelineData(
+      requestedAt: at('requested_at'),
+      acceptedAt: at('accepted_at'),
+      inTransitAt: at('in_transit_at'),
+      arrivedAt: at('arrived_at'),
+      completedAt: at('completed_at'),
+      cancelledAt: at('cancelled_at'),
+    );
+  }
+
+  final DateTime? requestedAt;
+  final DateTime? acceptedAt;
+  final DateTime? inTransitAt;
+  final DateTime? arrivedAt;
+  final DateTime? completedAt;
+  final DateTime? cancelledAt;
 }

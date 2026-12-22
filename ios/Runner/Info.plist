@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>pack_and_carry</string>
+	<string>Packer</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -27,7 +27,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Packer uses your camera to take a photo as proof of delivery when you mark a shipment complete.</string>
+	<string>Packer uses your camera to verify your identity (ID photo and a live selfie) and to take proof photos when you hand over or deliver a parcel.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Packer uses your photo library to attach photos to your profile, trips, and items.</string>
 	<key>UIBackgroundModes</key>
@@ -76,5 +76,12 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Connects to your local test server.</string>
 </dict>
 </plist>

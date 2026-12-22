@@ -13,6 +13,14 @@ import '../../legal/safety_disclaimer.dart';
 import '../widgets/booking_card.dart';
 import '../widgets/delivery_confirmation_flow.dart';
 import '../widgets/rate_user_dialog.dart';
+import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/confirm_sheet.dart';
+import '../../../core/widgets/trust_helpers.dart';
+import '../widgets/booking_timeline.dart';
+import '../../../core/api/report_repository.dart';
+import '../../profile/screens/public_profile_screen.dart'
+    show ReportDialog, ReportSubmission;
+import '../../../core/models/user.dart';
 
 /// Single shipment view, opened from a booking notification.
 class BookingDetailScreen extends StatefulWidget {
@@ -67,7 +75,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
       setState(() => _booking = updated);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (handleIdRequired(context, e)) return;
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -85,6 +95,40 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     await _handle((repo) => repo.accept(widget.bookingId));
   }
 
+  Future<void> _reportProblem(Booking booking, User other) async {
+    final result = await showDialog<ReportSubmission>(
+      context: context,
+      builder: (context) => const ReportDialog(),
+    );
+    if (result == null || !mounted) return;
+
+    try {
+      await ReportRepository(context.read<AuthProvider>().client).reportUser(
+        other.id,
+        reason: result.reason,
+        details: result.details,
+        bookingId: booking.id,
+      );
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        SnackBar(
+          content: const Text('Thanks. Your report has been sent to our team.'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        SnackBar(
+          content: Text(e.toString().replaceFirst('ApiException: ', '')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
   Future<void> _rate(Booking booking, String otherPartyName) async {
     final result = await showDialog<RatingSubmission>(
       context: context,
@@ -100,7 +144,8 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
         comment: result.comment,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: const Text('Thanks for your feedback!'),
           backgroundColor: AppColors.success,
@@ -108,7 +153,8 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -146,7 +192,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
 
   Widget _buildBody(int? myId) {
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return Center(child: CircularProgressIndicator(color: AppColors.accent));
     }
 
     final booking = _booking;
@@ -186,14 +232,91 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
             currentUserId: myId ?? -1,
             isActionLoading: _isActionLoading,
             onAccept: _accept,
-            onReject: () => _handle((repo) => repo.reject(booking.id)),
-            onMarkInTransit: () =>
-                _handle((repo) => repo.markInTransit(booking.id)),
-            onMarkArrived: () =>
-                _handle((repo) => repo.markArrived(booking.id)),
-            onCancel: () => _handle((repo) => repo.cancel(booking.id)),
+            onReject: () async {
+              if (await confirmAction(
+                context,
+                title: 'Decline this request?',
+                message:
+                    'The sender will be told you are not taking this parcel.',
+                confirmLabel: 'Decline',
+                icon: Icons.close_rounded,
+                danger: true,
+              )) {
+                _handle((repo) => repo.reject(booking.id));
+              }
+            },
+            onMarkInTransit: () async {
+              if (await confirmAction(
+                context,
+                title: 'Start the trip?',
+                message:
+                    'Check the parcel is legal and safe to carry, then take a photo of it. The photo protects you both if its condition is questioned later.',
+                confirmLabel: 'Take photo & start',
+                icon: Icons.flight_takeoff_rounded,
+              )) {
+                final photo = await takeProofPhoto();
+                if (photo == null) {
+                  if (!mounted) return;
+                  AppToast.show(
+                    context,
+                    SnackBar(
+                      content: const Text(
+                        'A photo of the parcel is needed to start the trip.',
+                      ),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                  return;
+                }
+                _handle(
+                  (repo) =>
+                      repo.markInTransit(booking.id, pickupPhotoPath: photo),
+                );
+              }
+            },
+            onMarkArrived: () async {
+              if (await confirmAction(
+                context,
+                title: 'Mark as arrived?',
+                message:
+                    'Tell the sender and receiver you have reached the destination.',
+                confirmLabel: 'Yes, arrived',
+                icon: Icons.flag_rounded,
+              )) {
+                _handle((repo) => repo.markArrived(booking.id));
+              }
+            },
+            onCancel: () async {
+              if (await confirmAction(
+                context,
+                title: 'Cancel this booking?',
+                message:
+                    'This cannot be undone. The other person will be notified.',
+                confirmLabel: 'Cancel booking',
+                icon: Icons.cancel_outlined,
+                danger: true,
+              )) {
+                _handle((repo) => repo.cancel(booking.id));
+              }
+            },
             onComplete: () => _confirmComplete(booking),
             onRate: () => _rate(booking, otherPartyName),
+          ),
+          const SizedBox(height: 14),
+          BookingTimeline(booking: booking),
+          const SizedBox(height: 12),
+          Center(
+            child: TextButton.icon(
+              onPressed: () => _reportProblem(
+                booking,
+                isTraveler ? booking.sender : booking.traveler,
+              ),
+              icon: const Icon(Icons.flag_outlined, size: 18),
+              label: const Text('Report a problem with this booking'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textSecondary,
+              ),
+            ),
           ),
           if (_StatusStepper.appliesTo(booking.status)) ...[
             const SizedBox(height: 16),
@@ -220,8 +343,7 @@ class _ShipmentDetailsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadii.tile),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.subtle,
+        boxShadow: AppShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,8 +447,7 @@ class _StatusStepper extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadii.tile),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.subtle,
+        boxShadow: AppShadows.card,
       ),
       child: Column(
         children: [

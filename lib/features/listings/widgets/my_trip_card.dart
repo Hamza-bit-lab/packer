@@ -23,7 +23,7 @@ class MyTripCard extends StatelessWidget {
   final VoidCallback onDelete;
 
   /// Very faint brand tint to lift the card off the background.
-  static const _tint = Color(0x0AFF5A46);
+  static const _tint = Color(0x1F6EE7B7);
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +140,7 @@ class MyTripCard extends StatelessWidget {
                         TextSpan(
                           text: trip.ratePerKg.toStringAsFixed(0),
                           style: TextStyle(
-                            color: AppColors.primary,
+                            color: AppColors.accent,
                             fontWeight: FontWeight.w800,
                             fontSize: 16,
                           ),

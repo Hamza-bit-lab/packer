@@ -119,7 +119,7 @@
 //                 children: [
 //                   Icon(
 //                     Icons.radio_button_checked_rounded,
-//                     color: AppColors.primary,
+//                     color: AppColors.accent,
 //                   ),
 //                   const SizedBox(width: 14),
 //                   Expanded(
@@ -148,7 +148,7 @@
 //                   Text(
 //                     r'$4.99',
 //                     style: TextStyle(
-//                       color: AppColors.primary,
+//                       color: AppColors.accent,
 //                       fontWeight: FontWeight.w800,
 //                       fontSize: 17,
 //                     ),

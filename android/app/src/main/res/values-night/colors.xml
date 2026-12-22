@@ -2,4 +2,5 @@
 <resources>
     <!-- Matches AppColors.background (dark) in lib/core/theme/app_theme.dart -->
     <color name="windowBackground">#0B1220</color>
+    <color name="splashBackground">#6EE7B7</color>
 </resources>

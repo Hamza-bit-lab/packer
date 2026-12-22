@@ -45,11 +45,17 @@ class _RateUserDialogState extends State<RateUserDialog> {
                   starIndex <= _stars
                       ? Icons.star_rounded
                       : Icons.star_border_rounded,
-                  color: AppColors.primary,
+                  color: AppColors.star,
                   size: 32,
                 ),
               );
             }),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Ratings are shown to both of you at the same time, so be honest.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
           const SizedBox(height: 8),
           TextField(

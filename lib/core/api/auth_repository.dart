@@ -16,14 +16,15 @@ class AuthRepository {
   Future<AuthResult> register({
     required String name,
     required String email,
-    required String phoneNumber,
+    String? phoneNumber,
     required String country,
     required String password,
   }) async {
     final response = await _client.post('/auth/register', {
       'name': name,
       'email': email,
-      'phone_number': phoneNumber,
+      if (phoneNumber != null && phoneNumber.isNotEmpty)
+        'phone_number': phoneNumber,
       'country': country,
       'password': password,
       'password_confirmation': password,

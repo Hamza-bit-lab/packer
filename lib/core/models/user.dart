@@ -29,6 +29,7 @@ class User {
     this.notifyBookings = true,
     this.notifyMessages = true,
     this.notifyRouteAlerts = true,
+    this.trust,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -58,6 +59,9 @@ class User {
       notifyBookings: json['notify_bookings'] as bool? ?? true,
       notifyMessages: json['notify_messages'] as bool? ?? true,
       notifyRouteAlerts: json['notify_route_alerts'] as bool? ?? true,
+      trust: json['trust'] is Map<String, dynamic>
+          ? TrustStats.fromJson(json['trust'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -104,6 +108,9 @@ class User {
   final bool notifyMessages;
   final bool notifyRouteAlerts;
 
+  /// Extra public trust signals; only present on a single public profile.
+  final TrustStats? trust;
+
   /// True for both the full status and the public yes/no flag.
   bool get isIdVerified =>
       idVerificationStatus == IdVerificationStatus.approved || idVerifiedPublic;
@@ -115,4 +122,34 @@ class User {
     return (parts.first.substring(0, 1) + parts.last.substring(0, 1))
         .toUpperCase();
   }
+}
+
+/// Public follow-through numbers shown on a profile.
+class TrustStats {
+  TrustStats({
+    this.completionRate,
+    this.completedBookings = 0,
+    this.cancelledBookings = 0,
+    this.sentCompleted = 0,
+    this.memberSince,
+    this.livenessVerified = false,
+  });
+
+  factory TrustStats.fromJson(Map<String, dynamic> json) => TrustStats(
+    completionRate: json['completion_rate'] as int?,
+    completedBookings: json['completed_bookings'] as int? ?? 0,
+    cancelledBookings: json['cancelled_bookings'] as int? ?? 0,
+    sentCompleted: json['sent_completed'] as int? ?? 0,
+    memberSince: json['member_since'] == null
+        ? null
+        : DateTime.parse(json['member_since'] as String),
+    livenessVerified: json['liveness_verified'] as bool? ?? false,
+  );
+
+  final int? completionRate;
+  final int completedBookings;
+  final int cancelledBookings;
+  final int sentCompleted;
+  final DateTime? memberSince;
+  final bool livenessVerified;
 }

@@ -89,7 +89,7 @@ class _FeaturedTravelersSectionState extends State<FeaturedTravelersSection> {
               child: Text(
                 'View all',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: AppColors.accent,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -116,7 +116,10 @@ class _FeaturedTravelersSectionState extends State<FeaturedTravelersSection> {
                   separatorBuilder: (_, _) => const SizedBox(width: 12),
                   itemBuilder: (context, index) {
                     if (index == _trips!.length) {
-                      return FeaturedViewAllCard(onTap: _openAll, whiteBackground: true);
+                      return FeaturedViewAllCard(
+                        onTap: _openAll,
+                        whiteBackground: true,
+                      );
                     }
                     final trip = _trips![index];
                     return FeaturedHeroCard(

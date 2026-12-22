@@ -209,7 +209,7 @@ class FeaturedViewAllCard extends StatelessWidget {
               Text(
                 'View all',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: AppColors.accent,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),

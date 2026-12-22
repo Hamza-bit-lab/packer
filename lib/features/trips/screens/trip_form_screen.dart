@@ -14,6 +14,8 @@ import '../../auth/providers/auth_provider.dart';
 import '../../auth/widgets/auth_dropdown_field.dart';
 import '../../auth/widgets/auth_text_field.dart';
 import '../../legal/safety_disclaimer.dart';
+import '../../../core/widgets/confirm_sheet.dart';
+import '../../../core/widgets/trust_helpers.dart';
 
 class TripFormScreen extends StatefulWidget {
   const TripFormScreen({super.key, this.trip});
@@ -131,10 +133,17 @@ class _TripFormScreenState extends State<TripFormScreen> {
       imageQuality: 80,
       maxWidth: 1600,
     );
-    if (picked != null && mounted) setState(() => _pickedPhotoPath = picked.path);
+    if (picked != null && mounted)
+      setState(() => _pickedPhotoPath = picked.path);
   }
 
+  bool _termsAgreed = false;
+
   Future<void> _submit() async {
+    if (!_termsAgreed) {
+      setState(() => _errorMessage = 'Please agree to the Terms & Conditions.');
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     if (_fromCity.trim().isEmpty || _toCity.trim().isEmpty) {
       setState(() => _errorMessage = 'Please pick a from and to city.');
@@ -198,6 +207,7 @@ class _TripFormScreenState extends State<TripFormScreen> {
 
       if (mounted) Navigator.of(context).pop(saved);
     } catch (e) {
+      if (mounted && handleIdRequired(context, e)) return;
       setState(
         () => _errorMessage = e.toString().replaceFirst('ApiException: ', ''),
       );
@@ -351,7 +361,10 @@ class _TripFormScreenState extends State<TripFormScreen> {
                         const SizedBox(height: 16),
                         Text(
                           _errorMessage!,
-                          style: TextStyle(color: AppColors.error, fontSize: 13),
+                          style: TextStyle(
+                            color: AppColors.error,
+                            fontSize: 13,
+                          ),
                         ),
                       ],
                     ],
@@ -376,18 +389,33 @@ class _TripFormScreenState extends State<TripFormScreen> {
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: ElevatedButton(
-        onPressed: _isSubmitting ? null : _submit,
-        child: _isSubmitting
-            ? SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.4,
-                  color: AppColors.onPrimary,
-                ),
-              )
-            : Text(_isEditing ? 'Save Changes' : 'Post Trip'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TermsCheck(
+            value: _termsAgreed,
+            onChanged: (v) => setState(() {
+              _termsAgreed = v;
+              if (v) _errorMessage = null;
+            }),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _isSubmitting ? null : _submit,
+              child: _isSubmitting
+                  ? SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: AppColors.onPrimary,
+                      ),
+                    )
+                  : Text(_isEditing ? 'Save Changes' : 'Post Trip'),
+            ),
+          ),
+        ],
       ),
     );
   }

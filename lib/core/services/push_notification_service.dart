@@ -121,9 +121,7 @@ class PushNotificationService {
   void _navigateFromPayload(String? payload) {
     if (payload == null || payload.isEmpty) return;
     try {
-      _navigateFromData(
-        Map<String, dynamic>.from(jsonDecode(payload) as Map),
-      );
+      _navigateFromData(Map<String, dynamic>.from(jsonDecode(payload) as Map));
     } catch (e) {
       debugPrint('Could not read notification payload: $e');
     }
@@ -238,6 +236,7 @@ class PushNotificationService {
 
   Future<void> registerForCurrentUser(ApiClient client) async {
     // Best-effort: must never throw into the caller.
+    if (const bool.fromEnvironment('SKIP_PUSH')) return; // dev/screenshot runs
     try {
       final messaging = FirebaseMessaging.instance;
 

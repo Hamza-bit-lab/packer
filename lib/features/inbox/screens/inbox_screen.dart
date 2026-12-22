@@ -144,7 +144,7 @@ class _InboxScreenState extends State<InboxScreen> {
                   _formatTimestamp(conversation.lastMessage.createdAt),
                   style: TextStyle(
                     color: hasUnread
-                        ? AppColors.primary
+                        ? AppColors.accent
                         : AppColors.textSecondary,
                     fontSize: 11.5,
                     fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w400,

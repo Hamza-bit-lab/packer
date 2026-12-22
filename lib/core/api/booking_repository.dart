@@ -41,8 +41,16 @@ class BookingRepository {
     return Booking.fromJson(response['data'] as Map<String, dynamic>);
   }
 
-  Future<Booking> markInTransit(int id) async {
-    final response = await _client.post('/bookings/$id/mark-in-transit', {});
+  /// [pickupPhotoPath]: photo of the parcel at handover, kept as proof of
+  /// its condition if anything is disputed later.
+  Future<Booking> markInTransit(int id, {String? pickupPhotoPath}) async {
+    final response = pickupPhotoPath == null
+        ? await _client.post('/bookings/$id/mark-in-transit', {})
+        : await _client.postMultipart(
+            '/bookings/$id/mark-in-transit',
+            {},
+            filePath: pickupPhotoPath,
+          );
     return Booking.fromJson(response['data'] as Map<String, dynamic>);
   }
 

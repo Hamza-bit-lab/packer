@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/widgets/motion.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/api/feed_repository.dart';
@@ -12,14 +14,21 @@ import '../../trips/screens/trip_detail_screen.dart';
 import '../widgets/city_search_bar.dart';
 import '../widgets/good_card.dart';
 import '../widgets/trip_card.dart';
+import '../../../core/widgets/skeleton.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/api/route_alert_repository.dart';
+import '../../../core/models/route_alert.dart';
+import '../../../core/utils/require_login.dart';
+import '../../../core/widgets/app_toast.dart';
 
 enum FeedType { travelers, goods }
 
 /// Simple search screen: From/To fields with results below.
 class FeedScreen extends StatefulWidget {
-  const FeedScreen({super.key, required this.type});
+  const FeedScreen({super.key, required this.type, this.showBack = true});
 
   final FeedType type;
+  final bool showBack;
 
   @override
   State<FeedScreen> createState() => _FeedScreenState();
@@ -38,16 +47,19 @@ class _FeedScreenState extends State<FeedScreen> {
               padding: const EdgeInsets.fromLTRB(12, 8, 20, 12),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 18,
-                    ),
-                  ),
+                  if (widget.showBack)
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 18,
+                      ),
+                    )
+                  else
+                    const SizedBox(width: 8),
                   Expanded(
                     child: SegmentedPillToggle(
-                      labels: const ['Travelers', 'Items'],
+                      labels: const ['Travelers', 'Parcels'],
                       selectedIndex: _selectedIndex,
                       onChanged: (index) =>
                           setState(() => _selectedIndex = index),
@@ -91,6 +103,9 @@ class _FeedListState extends State<_FeedList>
   final List<Good> _goods = [];
 
   bool _hasSearched = false;
+  int _barKey = 0;
+  List<String> _recentRoutes = [];
+  static const _recentKey = 'recent_routes';
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasMore = false;
@@ -105,10 +120,79 @@ class _FeedListState extends State<_FeedList>
   void initState() {
     super.initState();
     _repository = FeedRepository(context.read<AuthProvider>().client);
+    // Show the latest listings straight away; the search bar only narrows them.
+    _hasSearched = true;
+    _loadRecentRoutes();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _load();
+    });
+  }
+
+  Future<void> _loadRecentRoutes() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() => _recentRoutes = prefs.getStringList(_recentKey) ?? []);
+    }
+  }
+
+  /// Remembers the last few searched routes (most recent first).
+  Future<void> _rememberRoute() async {
+    if (_fromCity.trim().isEmpty || _toCity.trim().isEmpty) return;
+    final entry = '${_fromCity.trim()}|${_toCity.trim()}';
+    final next = [
+      entry,
+      ..._recentRoutes.where((r) => r != entry),
+    ].take(5).toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_recentKey, next);
+    if (mounted) setState(() => _recentRoutes = next);
+  }
+
+  void _useRecent(String entry) {
+    final parts = entry.split('|');
+    setState(() {
+      _fromCity = parts[0];
+      _toCity = parts[1];
+      _barKey++;
+    });
+    _search();
+  }
+
+  Future<void> _saveAlert() async {
+    if (!requireLogin(context)) return;
+    try {
+      await RouteAlertRepository(context.read<AuthProvider>().client).create(
+        watchType: widget.isTravelers
+            ? RouteAlertWatchType.travelers
+            : RouteAlertWatchType.goods,
+        fromCity: _fromCity.trim(),
+        toCity: _toCity.trim(),
+      );
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        SnackBar(
+          content: Text(
+            'Saved. We will tell you when ${widget.isTravelers ? 'a traveler posts a trip' : 'a parcel is posted'} on this route.',
+          ),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        SnackBar(
+          content: Text(e.toString().replaceFirst('ApiException: ', '')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
   }
 
   Future<void> _search() async {
     _hasSearched = true;
+    _rememberRoute();
     await _load();
   }
 
@@ -183,6 +267,7 @@ class _FeedListState extends State<_FeedList>
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
           child: CitySearchBar(
+            key: ValueKey(_barKey),
             initialFromCity: _fromCity,
             initialToCity: _toCity,
             onFromChanged: (value) => _fromCity = value,
@@ -190,6 +275,39 @@ class _FeedListState extends State<_FeedList>
             onSearch: _search,
           ),
         ),
+        if (_recentRoutes.isNotEmpty && _fromCity.isEmpty && _toCity.isEmpty)
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              children: [
+                for (final route in _recentRoutes)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ActionChip(
+                      avatar: const Icon(Icons.history_rounded, size: 16),
+                      label: Text(route.replaceAll('|', ' to ')),
+                      onPressed: () => _useRecent(route),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (_fromCity.trim().isNotEmpty && _toCity.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _saveAlert,
+                icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                label: Text(
+                  'Alert me about ${_fromCity.trim()} to ${_toCity.trim()}',
+                ),
+              ),
+            ),
+          ),
         Expanded(child: _buildBody(itemCount)),
       ],
     );
@@ -204,7 +322,10 @@ class _FeedListState extends State<_FeedList>
     }
 
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
+        child: SkeletonCards(count: 3, cardHeight: 190),
+      );
     }
 
     if (_errorMessage != null && itemCount == 0) {
@@ -222,7 +343,7 @@ class _FeedListState extends State<_FeedList>
 
     return RefreshIndicator(
       onRefresh: _load,
-      color: AppColors.primary,
+      color: AppColors.accent,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         itemCount: itemCount + 1,
@@ -234,26 +355,36 @@ class _FeedListState extends State<_FeedList>
           if (widget.isTravelers) {
             final trip = _trips[index];
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: TripCard(
-                trip: trip,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => TripDetailScreen(trip: trip),
+            return FadeSlideIn(
+              index: index,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Pressable(
+                  child: TripCard(
+                    trip: trip,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => TripDetailScreen(trip: trip),
+                      ),
+                    ),
                   ),
                 ),
               ),
             );
           }
 
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: GoodCard(
-              good: _goods[index],
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => GoodDetailScreen(good: _goods[index]),
+          return FadeSlideIn(
+            index: index,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Pressable(
+                child: GoodCard(
+                  good: _goods[index],
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => GoodDetailScreen(good: _goods[index]),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -268,7 +399,7 @@ class _FeedListState extends State<_FeedList>
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+          child: CircularProgressIndicator(color: AppColors.accent),
         ),
       );
     }

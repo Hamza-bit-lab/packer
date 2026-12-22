@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/models/booking.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/status_pill.dart';
 
 class BookingStatusBadge extends StatelessWidget {
@@ -12,8 +13,9 @@ class BookingStatusBadge extends StatelessWidget {
   Color get _color {
     switch (status) {
       case BookingStatus.pending:
-        return AppColors.secondary;
+        return AppColors.warning;
       case BookingStatus.accepted:
+        return AppColors.success;
       case BookingStatus.inTransit:
       case BookingStatus.arrivedAtDestination:
         return AppColors.info;
@@ -46,6 +48,21 @@ class BookingStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StatusPill(label: _label, color: _color);
+    final pill = StatusPill(label: _label, color: _color);
+    if (status != BookingStatus.pending) return pill;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Blink(
+          child: Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(color: _color, shape: BoxShape.circle),
+          ),
+        ),
+        const SizedBox(width: 6),
+        pill,
+      ],
+    );
   }
 }

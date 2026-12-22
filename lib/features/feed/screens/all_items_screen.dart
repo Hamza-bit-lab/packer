@@ -128,7 +128,7 @@ class _AllItemsScreenState extends State<AllItemsScreen> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+          child: CircularProgressIndicator(color: AppColors.accent),
         ),
       );
     }

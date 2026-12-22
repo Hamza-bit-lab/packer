@@ -18,11 +18,11 @@ class SegmentedPillToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(AppRadii.tile),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        boxShadow: AppShadows.subtle,
       ),
       child: Row(
         children: [
@@ -32,23 +32,22 @@ class SegmentedPillToggle extends StatelessWidget {
                 onTap: () => onChanged(i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
                   decoration: BoxDecoration(
                     // Both ends are fully opaque (not Colors.transparent) so
                     // the animated crossfade doesn't pass through a
                     // semi-transparent gray mid-transition.
                     color: i == selectedIndex
-                        ? AppColors.surface
-                        : AppColors.surfaceMuted,
-                    borderRadius: BorderRadius.circular(AppRadii.button),
-                    boxShadow: i == selectedIndex ? AppShadows.subtle : null,
+                        ? AppColors.ink
+                        : AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
                   ),
                   child: Text(
                     labels[i],
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: i == selectedIndex
-                          ? AppColors.primary
+                          ? AppColors.onInk
                           : AppColors.textSecondary,
                       fontWeight: FontWeight.w700,
                       fontSize: 13,

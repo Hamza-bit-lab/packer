@@ -15,6 +15,17 @@ class TripRepository {
         .toList();
   }
 
+  /// Sends a photo of the ticket / boarding pass for review. It stays
+  /// private; others only see a "Ticket checked" badge once approved.
+  Future<Trip> uploadTicket(int tripId, String photoPath) async {
+    final response = await _client.postMultipart(
+      '/trips/$tripId/ticket',
+      {},
+      filePath: photoPath,
+    );
+    return Trip.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
   Future<Trip> fetchOne(int id) async {
     final response = await _client.get('/trips/$id');
     return Trip.fromJson(response['data'] as Map<String, dynamic>);

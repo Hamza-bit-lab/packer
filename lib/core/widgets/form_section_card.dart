@@ -6,7 +6,11 @@ import '../theme/app_theme.dart';
 /// flat field list on the Trip/Good forms into readable sections instead of
 /// one unbroken scroll.
 class FormSectionCard extends StatelessWidget {
-  const FormSectionCard({super.key, required this.title, required this.children});
+  const FormSectionCard({
+    super.key,
+    required this.title,
+    required this.children,
+  });
 
   final String title;
   final List<Widget> children;
@@ -14,7 +18,7 @@ class FormSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: AppDecorations.card(radius: AppRadii.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -22,10 +26,10 @@ class FormSectionCard extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w800,
-              fontSize: 12.5,
-              letterSpacing: 0.3,
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
+              letterSpacing: -0.2,
             ),
           ),
           const SizedBox(height: 14),

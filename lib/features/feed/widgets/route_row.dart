@@ -27,8 +27,9 @@ class RouteRow extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+            letterSpacing: -0.3,
           ),
         ),
         Expanded(
@@ -37,7 +38,7 @@ class RouteRow extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Divider(color: AppColors.border, height: 1, thickness: 1),
+                Divider(color: AppColors.border, height: 1, thickness: 1.4),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 3),
                   color: resolvedBackground,
@@ -45,8 +46,8 @@ class RouteRow extends StatelessWidget {
                     quarterTurns: 1,
                     child: Icon(
                       Icons.airplanemode_active_rounded,
-                      size: 13,
-                      color: AppColors.primary,
+                      size: 15,
+                      color: AppColors.accent,
                     ),
                   ),
                 ),
@@ -59,8 +60,9 @@ class RouteRow extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+            letterSpacing: -0.3,
           ),
         ),
       ],

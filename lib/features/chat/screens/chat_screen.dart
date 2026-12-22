@@ -11,6 +11,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../feed/widgets/date_format.dart';
 import '../../feed/widgets/user_avatar.dart';
+import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/trust_helpers.dart';
+import '../../../core/widgets/confirm_sheet.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, required this.otherParty});
@@ -156,6 +159,19 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final body = _bodyController.text.trim();
     if (body.isEmpty || _isSending) return;
 
+    if (looksRisky(body)) {
+      final send = await confirmAction(
+        context,
+        title: 'Send this message?',
+        message:
+            'It mentions payment, a link or a code. Never pay in advance and never share your delivery code (OTP) with anyone except the receiver in person.',
+        confirmLabel: 'Send anyway',
+        icon: Icons.warning_amber_rounded,
+        danger: true,
+      );
+      if (!send || !mounted) return;
+    }
+
     setState(() => _isSending = true);
     _bodyController.clear();
 
@@ -174,7 +190,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           selection: TextSelection.collapsed(offset: body.length),
         );
       }
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -239,6 +256,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ),
       body: Column(
         children: [
+          const ChatSafetyBanner(),
           Expanded(child: _buildMessages()),
           _buildComposer(),
         ],
@@ -248,7 +266,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Widget _buildMessages() {
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return Center(child: CircularProgressIndicator(color: AppColors.accent));
     }
 
     if (_messages.isEmpty) {
@@ -343,7 +361,7 @@ class _MessageBubble extends StatelessWidget {
     final alignment = message.isMine
         ? Alignment.centerRight
         : Alignment.centerLeft;
-    final color = message.isMine ? AppColors.ink : AppColors.field;
+    final color = message.isMine ? AppColors.accent : AppColors.field;
     final textColor = message.isMine ? Colors.white : AppColors.textPrimary;
     final radius = BorderRadius.only(
       topLeft: const Radius.circular(16),

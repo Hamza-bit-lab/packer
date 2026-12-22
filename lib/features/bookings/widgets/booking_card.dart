@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/models/booking.dart';
 import '../../../core/models/user.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../chat/screens/chat_screen.dart';
 import '../../feed/widgets/route_row.dart';
@@ -56,15 +57,39 @@ class BookingCard extends StatelessWidget {
     );
   }
 
+  /// (background tint, border/accent) per status.
+  (Color, Color) get _look {
+    switch (booking.status) {
+      case BookingStatus.pending:
+        return (const Color(0xFFFFF4D6), const Color(0xFFE5A100));
+      case BookingStatus.accepted:
+        return (const Color(0xFFE6F7EE), const Color(0xFF1E9E5A));
+      case BookingStatus.inTransit:
+      case BookingStatus.arrivedAtDestination:
+        return (const Color(0xFFE6F1FB), const Color(0xFF2E7BC4));
+      case BookingStatus.completed:
+        return (AppColors.surface, const Color(0xFF1E9E5A));
+      case BookingStatus.rejected:
+      case BookingStatus.cancelled:
+        return (const Color(0xFFFDECEC), const Color(0xFFD64545));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final (tint, accent) = _look;
+    final card = Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: tint,
         borderRadius: BorderRadius.circular(AppRadii.tile),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.subtle,
+        border: Border.all(
+          color: accent.withValues(
+            alpha: booking.status == BookingStatus.completed ? 0.25 : 0.55,
+          ),
+          width: 1.5,
+        ),
+        boxShadow: AppShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,13 +171,31 @@ class BookingCard extends StatelessWidget {
               Text(
                 '${booking.estimatedCost.toStringAsFixed(0)} ${booking.trip.currencyType}',
                 style: TextStyle(
-                  color: AppColors.primary,
+                  color: AppColors.accent,
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
                 ),
               ),
             ],
           ),
+          if (booking.pickupProofPhotoUrl != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Photo at pickup',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: CachedNetworkImage(
+                imageUrl: booking.pickupProofPhotoUrl!,
+                height: 120,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorWidget: (context, url, error) => const SizedBox.shrink(),
+              ),
+            ),
+          ],
           if (booking.deliveryProofPhotoUrl != null) ...[
             const SizedBox(height: 12),
             ClipRRect(
@@ -195,7 +238,17 @@ class BookingCard extends StatelessWidget {
         ],
       ),
     );
+    return PulseGlow(
+      color: accent,
+      radius: AppRadii.tile,
+      active: booking.status == BookingStatus.pending && _isTraveler,
+      child: card,
+    );
   }
+
+  /// Wraps the primary action when the user is the one who must act next.
+  Widget _attention(Widget button) =>
+      PulseGlow(color: AppColors.accent, radius: 999, child: button);
 
   List<Widget> _buildActions() {
     if (isActionLoading) {
@@ -225,9 +278,8 @@ class BookingCard extends StatelessWidget {
       actions.add(const SizedBox(width: 10));
       actions.add(
         Expanded(
-          child: ElevatedButton(
-            onPressed: onAccept,
-            child: const Text('Accept'),
+          child: _attention(
+            ElevatedButton(onPressed: onAccept, child: const Text('Accept')),
           ),
         ),
       );
@@ -243,18 +295,22 @@ class BookingCard extends StatelessWidget {
     } else if (booking.status == BookingStatus.accepted && _isTraveler) {
       actions.add(
         Expanded(
-          child: ElevatedButton(
-            onPressed: onMarkInTransit,
-            child: const Text('Mark In Transit'),
+          child: _attention(
+            ElevatedButton(
+              onPressed: onMarkInTransit,
+              child: const Text('Mark In Transit'),
+            ),
           ),
         ),
       );
     } else if (booking.status == BookingStatus.inTransit && _isTraveler) {
       actions.add(
         Expanded(
-          child: ElevatedButton(
-            onPressed: onMarkArrived,
-            child: Text('Arrived in ${booking.trip.toCity}'),
+          child: _attention(
+            ElevatedButton(
+              onPressed: onMarkArrived,
+              child: Text('Arrived in ${booking.trip.toCity}'),
+            ),
           ),
         ),
       );
@@ -262,9 +318,21 @@ class BookingCard extends StatelessWidget {
         _isTraveler) {
       actions.add(
         Expanded(
-          child: ElevatedButton(
-            onPressed: onComplete,
-            child: const Text('Mark as Delivered'),
+          child: _attention(
+            ElevatedButton(
+              onPressed: onComplete,
+              child: const Text('Mark as Delivered'),
+            ),
+          ),
+        ),
+      );
+    } else if (booking.status == BookingStatus.completed &&
+        booking.myRatingGiven) {
+      actions.add(
+        Expanded(
+          child: Text(
+            'You rated ${_otherParty.name}. Both ratings show once they rate you too, or after 14 days.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
           ),
         ),
       );

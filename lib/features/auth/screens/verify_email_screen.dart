@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/otp_box_field.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_header.dart';
+import '../../../core/widgets/app_toast.dart';
 
 /// Enter the emailed 6-digit code; skippable, only unlocks the verified badge.
 class VerifyEmailScreen extends StatefulWidget {
@@ -75,12 +76,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         auth.client,
       ).resendVerificationEmail();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(content: Text(message), backgroundColor: AppColors.success),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,

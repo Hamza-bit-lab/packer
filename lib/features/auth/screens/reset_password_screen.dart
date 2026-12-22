@@ -7,7 +7,8 @@ import '../../../core/widgets/otp_box_field.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_text_field.dart';
-import '../widgets/fade_slide_in.dart';
+import '../../../core/widgets/motion.dart';
+import '../../../core/widgets/app_toast.dart';
 
 /// Step 2 of password reset: enter the code and a new password.
 class ResetPasswordScreen extends StatefulWidget {
@@ -37,7 +38,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   void _showError(Object e) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    AppToast.show(
+      context,
       SnackBar(
         content: Text(e.toString().replaceFirst('ApiException: ', '')),
         backgroundColor: AppColors.error,

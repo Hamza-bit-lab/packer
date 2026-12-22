@@ -85,7 +85,7 @@ class CurrencyPickerSheet extends StatelessWidget {
                       leading: Icon(
                         Icons.attach_money_rounded,
                         color: current == code
-                            ? AppColors.primary
+                            ? AppColors.accent
                             : AppColors.textSecondary,
                       ),
                       title: Text(
@@ -94,14 +94,14 @@ class CurrencyPickerSheet extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           fontSize: 14.5,
                           color: current == code
-                              ? AppColors.primary
+                              ? AppColors.accent
                               : AppColors.textPrimary,
                         ),
                       ),
                       trailing: current == code
                           ? Icon(
                               Icons.check_circle_rounded,
-                              color: AppColors.primary,
+                              color: AppColors.accent,
                               size: 22,
                             )
                           : null,

@@ -6,8 +6,9 @@ import '../../../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_header.dart';
 import '../widgets/auth_text_field.dart';
-import '../widgets/fade_slide_in.dart';
+import '../../../core/widgets/motion.dart';
 import 'reset_password_screen.dart';
+import '../../../core/widgets/app_toast.dart';
 
 /// Step 1 of password reset: send a 6-digit code to the email.
 class ForgotPasswordScreen extends StatefulWidget {
@@ -21,7 +22,9 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
-  late final _emailController = TextEditingController(text: widget.initialEmail);
+  late final _emailController = TextEditingController(
+    text: widget.initialEmail,
+  );
   bool _isSending = false;
 
   @override
@@ -40,13 +43,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       final client = context.read<AuthProvider>().client;
       final message = await AuthRepository(client).forgotPassword(email);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      AppToast.show(context, SnackBar(content: Text(message)));
       await Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => ResetPasswordScreen(email: email)),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,

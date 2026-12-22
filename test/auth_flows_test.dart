@@ -20,7 +20,9 @@ void main() {
 
     await tester.ensureVisible(find.text('Forgot password?'));
     await tester.tap(find.text('Forgot password?'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.byType(ForgotPasswordScreen), findsOneWidget);
     expect(find.text('Send Code'), findsOneWidget);
@@ -69,6 +71,8 @@ void main() {
     await tester.tap(find.text('Reset Password'));
     await tester.pump();
     expect(find.text('Passwords do not match'), findsOneWidget);
+    // Let any toast overlay time out before the test ends.
+    await tester.pump(const Duration(seconds: 6));
     expect(tester.takeException(), isNull);
   });
 
@@ -91,7 +95,7 @@ void main() {
     );
 
     await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Delete your account?'), findsOneWidget);
 
     await tester.tap(find.text('Delete'));
@@ -99,7 +103,7 @@ void main() {
     expect(find.text('Enter your password to continue.'), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Delete your account?'), findsNothing);
     expect(tester.takeException(), isNull);
   });

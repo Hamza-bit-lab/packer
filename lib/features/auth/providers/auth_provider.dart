@@ -35,6 +35,20 @@ class AuthProvider extends ChangeNotifier {
   bool isSubmitting = false;
   String? errorMessage;
 
+  /// Quietly re-reads /me (pull to refresh); keeps the cached user on errors.
+  Future<void> refreshUser() async {
+    if (status != AuthStatus.authenticated) return;
+    try {
+      final fresh = await _repository.me();
+      user = fresh;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_userKey, jsonEncode(fresh.toJson()));
+      notifyListeners();
+    } catch (_) {
+      // Offline or a transient error: the cached profile stays.
+    }
+  }
+
   /// Restores the cached session; only logout or a real 401 ends it.
   Future<void> tryAutoLogin() async {
     final prefsFuture = SharedPreferences.getInstance();
@@ -99,7 +113,7 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> register({
     required String name,
     required String email,
-    required String phoneNumber,
+    String? phoneNumber,
     required String country,
     required String password,
   }) {

@@ -19,6 +19,9 @@ import '../../legal/safety_disclaimer.dart';
 import '../../profile/screens/public_profile_screen.dart';
 import '../../trips/screens/trip_form_screen.dart';
 import 'good_form_screen.dart';
+import '../../../core/widgets/app_toast.dart';
+import '../../../core/utils/require_login.dart';
+import '../../../core/utils/share_link.dart';
 
 /// Faint brand tint, same as My Posts cards and Trip Details.
 const _cardTint = Color(0x0AFF5A46);
@@ -56,6 +59,7 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
   }
 
   Future<void> _offerToCarry() async {
+    if (!requireLogin(context)) return;
     final auth = context.read<AuthProvider>();
     final myTrip = await _pickMyTrip(auth);
     if (myTrip == null || !mounted) return;
@@ -75,7 +79,8 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
         auth.client,
       ).create(tripId: myTrip.id, goodId: widget.good.id, payer: payer);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: const Text(
             'Offer sent! Check the Bookings tab for updates.',
@@ -86,7 +91,8 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(
             'Could not send offer: ${e.toString().replaceFirst('ApiException: ', '')}',
@@ -175,7 +181,8 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: const Text('Could not delete this item.'),
           backgroundColor: AppColors.error,
@@ -191,7 +198,20 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
     final isMyOwnGood = myId == good.sender.id;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Item Details')),
+      appBar: AppBar(
+        title: const Text('Item Details'),
+        actions: [
+          IconButton(
+            tooltip: 'Share',
+            icon: const Icon(Icons.ios_share_rounded),
+            onPressed: () => shareListing(
+              text:
+                  'Parcel going from ${good.fromCity} to ${good.toCity}. Can you carry it? Packer.',
+              path: '/app/goods/${good.id}',
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: Column(
@@ -248,7 +268,7 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
                         children: [
                           Icon(
                             Icons.star_rounded,
-                            color: AppColors.primary,
+                            color: AppColors.star,
                             size: 16,
                           ),
                           const SizedBox(width: 3),
@@ -346,7 +366,7 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
                 children: [
                   Icon(
                     Icons.inventory_2_outlined,
-                    color: AppColors.primary,
+                    color: AppColors.accent,
                     size: 20,
                   ),
                   const SizedBox(width: 12),
@@ -401,7 +421,7 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
                       icon: Icon(
                         Icons.chat_rounded,
                         size: 18,
-                        color: AppColors.primary,
+                        color: AppColors.accent,
                       ),
                       label: const Text('WhatsApp'),
                     ),
@@ -435,7 +455,7 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
               children: [
                 Icon(
                   Icons.info_outline_rounded,
-                  color: AppColors.primary,
+                  color: AppColors.accent,
                   size: 20,
                 ),
                 const SizedBox(width: 12),

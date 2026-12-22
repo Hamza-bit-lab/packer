@@ -18,6 +18,7 @@ import '../../goods/screens/good_detail_screen.dart';
 import '../../profile/screens/id_verification_screen.dart';
 import '../../trips/screens/trip_detail_screen.dart';
 import '../providers/notification_provider.dart';
+import '../../../core/widgets/app_toast.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -147,9 +148,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (notification.type == 'feature_request_status' ||
           notification.type == 'feature_request_votes') {
         if (!mounted) return;
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const FeatureRequestsScreen()));
+        await Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const FeatureRequestsScreen()),
+        );
         return;
       }
 
@@ -163,7 +164,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -249,7 +251,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+          child: CircularProgressIndicator(color: AppColors.accent),
         ),
       );
     }

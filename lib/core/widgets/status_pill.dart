@@ -17,24 +17,29 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tint = Color.alphaBlend(
+      color.withValues(alpha: 0.1),
+      AppColors.surface,
+    );
+    final textColor = AppColors.legibleOn(color, tint);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppRadii.button),
+        color: tint,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, color: color, size: 12),
+            Icon(icon, color: textColor, size: 13),
             const SizedBox(width: 4),
           ],
           Text(
             label,
             style: TextStyle(
-              color: color,
-              fontSize: 11.5,
+              color: textColor,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
           ),

@@ -33,16 +33,15 @@ class GoodCard extends StatelessWidget {
       children: [
         Material(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadii.tile),
+          borderRadius: BorderRadius.circular(AppRadii.card),
           child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadii.tile),
+            borderRadius: BorderRadius.circular(AppRadii.card),
             onTap: onTap,
             child: Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadii.tile),
-                border: Border.all(color: AppColors.border),
-                boxShadow: AppShadows.subtle,
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                boxShadow: AppShadows.card,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,7 +92,7 @@ class GoodCard extends StatelessWidget {
                                       children: [
                                         Icon(
                                           Icons.star_rounded,
-                                          color: AppColors.secondary,
+                                          color: AppColors.star,
                                           size: 15,
                                         ),
                                         const SizedBox(width: 2),
@@ -177,7 +176,7 @@ class GoodCard extends StatelessWidget {
                             text:
                                 '${good.offeredReward.toStringAsFixed(0)} ${good.currencyType}',
                             style: TextStyle(
-                              color: AppColors.primary,
+                              color: AppColors.accent,
                               fontWeight: FontWeight.w800,
                               fontSize: 16,
                             ),

@@ -14,6 +14,8 @@ import '../../auth/providers/auth_provider.dart';
 import '../../auth/widgets/auth_dropdown_field.dart';
 import '../../auth/widgets/auth_text_field.dart';
 import '../../legal/safety_disclaimer.dart';
+import '../../../core/widgets/confirm_sheet.dart';
+import '../../../core/widgets/trust_helpers.dart';
 
 class GoodFormScreen extends StatefulWidget {
   const GoodFormScreen({
@@ -101,7 +103,13 @@ class _GoodFormScreenState extends State<GoodFormScreen> {
       setState(() => _pickedPhotoPath = picked.path);
   }
 
+  bool _termsAgreed = false;
+
   Future<void> _submit() async {
+    if (!_termsAgreed) {
+      setState(() => _errorMessage = 'Please agree to the Terms & Conditions.');
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     if (_fromCity.trim().isEmpty || _toCity.trim().isEmpty) {
       setState(() => _errorMessage = 'Please pick a from and to city.');
@@ -159,6 +167,7 @@ class _GoodFormScreenState extends State<GoodFormScreen> {
 
       if (mounted) Navigator.of(context).pop(saved);
     } catch (e) {
+      if (mounted && handleIdRequired(context, e)) return;
       setState(
         () => _errorMessage = e.toString().replaceFirst('ApiException: ', ''),
       );
@@ -350,21 +359,38 @@ class _GoodFormScreenState extends State<GoodFormScreen> {
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: ElevatedButton(
-        onPressed: _isSubmitting ? null : _submit,
-        child: _isSubmitting
-            ? SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.4,
-                  color: AppColors.onPrimary,
-                ),
-              )
-            : Text(
-                widget.submitLabel ??
-                    (_isEditing ? 'Save Changes' : 'Post Item'),
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ProhibitedItemsNote(),
+          const SizedBox(height: 10),
+          TermsCheck(
+            value: _termsAgreed,
+            onChanged: (v) => setState(() {
+              _termsAgreed = v;
+              if (v) _errorMessage = null;
+            }),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _isSubmitting ? null : _submit,
+              child: _isSubmitting
+                  ? SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: AppColors.onPrimary,
+                      ),
+                    )
+                  : Text(
+                      widget.submitLabel ??
+                          (_isEditing ? 'Save Changes' : 'Post Item'),
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }

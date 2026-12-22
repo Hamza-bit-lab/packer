@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../feed/widgets/date_format.dart';
 import '../widgets/suggest_feature_sheet.dart';
+import '../../../core/widgets/app_toast.dart';
 
 class FeatureRequestsScreen extends StatefulWidget {
   const FeatureRequestsScreen({super.key});
@@ -93,7 +94,8 @@ class _FeatureRequestsScreenState extends State<FeatureRequestsScreen> {
       );
       if (!mounted) return;
       setState(() => _requests = [created, ..._requests]);
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: const Text('Thanks — your suggestion has been submitted.'),
           backgroundColor: AppColors.success,
@@ -101,7 +103,8 @@ class _FeatureRequestsScreenState extends State<FeatureRequestsScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -123,7 +126,8 @@ class _FeatureRequestsScreenState extends State<FeatureRequestsScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -223,7 +227,7 @@ class _FeatureRequestsScreenState extends State<FeatureRequestsScreen> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 40),
         child: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+          child: CircularProgressIndicator(color: AppColors.accent),
         ),
       );
     }
@@ -440,13 +444,13 @@ class _VoteButton extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: active ? AppColors.primary : AppColors.textSecondary,
+                color: active ? AppColors.accent : AppColors.textSecondary,
               ),
               const SizedBox(width: 5),
               Text(
                 '$count',
                 style: TextStyle(
-                  color: active ? AppColors.primary : AppColors.textSecondary,
+                  color: active ? AppColors.accent : AppColors.textSecondary,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                 ),

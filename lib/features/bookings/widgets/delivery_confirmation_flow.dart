@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/api/booking_repository.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/otp_box_field.dart';
+import '../../../core/widgets/app_toast.dart';
 
 /// What [confirmDelivery] collects before a booking can be marked complete.
 class DeliveryConfirmation {
@@ -47,7 +48,8 @@ Future<DeliveryConfirmation?> confirmDelivery(
     await repository.sendDeliveryOtp(bookingId);
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -74,7 +76,8 @@ Future<DeliveryConfirmation?> confirmDelivery(
     );
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text('Could not open the camera: $e'),
           backgroundColor: AppColors.error,
@@ -115,12 +118,14 @@ class _OtpEntryDialogState extends State<_OtpEntryDialog> {
     try {
       await widget.repository.sendDeliveryOtp(widget.bookingId);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         const SnackBar(content: Text('A new code has been emailed.')),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -157,7 +162,7 @@ class _OtpEntryDialogState extends State<_OtpEntryDialog> {
                 ),
                 child: Icon(
                   Icons.mark_email_read_outlined,
-                  color: AppColors.primary,
+                  color: AppColors.accent,
                   size: 28,
                 ),
               ),

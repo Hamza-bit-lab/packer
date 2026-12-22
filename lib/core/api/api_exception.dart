@@ -1,5 +1,15 @@
 class ApiException implements Exception {
-  ApiException(this.message, {this.errors = const {}, this.statusCode});
+  ApiException(
+    this.message, {
+    this.errors = const {},
+    this.statusCode,
+    this.code,
+  });
+
+  /// Machine-readable reason from the server, e.g. `id_verification_required`.
+  final String? code;
+
+  bool get needsIdVerification => code == 'id_verification_required';
 
   final String message;
   final Map<String, List<String>> errors;

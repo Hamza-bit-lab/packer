@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/motion.dart';
+
 import '../../../core/api/good_repository.dart';
 import '../../../core/api/trip_repository.dart';
 import '../../../core/models/good.dart';
@@ -16,6 +18,8 @@ import '../../trips/screens/trip_detail_screen.dart';
 import '../../trips/screens/trip_form_screen.dart';
 import '../widgets/my_good_card.dart';
 import '../widgets/my_trip_card.dart';
+import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/empty_state.dart';
 
 class MyListingsScreen extends StatefulWidget {
   const MyListingsScreen({super.key});
@@ -136,7 +140,8 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
+    AppToast.show(
+      context,
       SnackBar(content: Text(message), backgroundColor: AppColors.error),
     );
   }
@@ -198,11 +203,16 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     }
 
     if (itemCount == 0) {
-      return _MessageView(
+      return EmptyState(
+        icon: _showingTrips
+            ? Icons.flight_takeoff_rounded
+            : Icons.inventory_2_rounded,
+        title: _showingTrips ? 'No trips posted yet' : 'No items posted yet',
         message: _showingTrips
-            ? "You haven't posted any trips yet. Tap + to add one."
-            : "You haven't posted any items yet. Tap + to add one.",
-        onRetry: _load,
+            ? 'Flying soon? Share your route and spare luggage space to start earning.'
+            : 'Need something delivered abroad? Describe it and travelers will find you.',
+        actionLabel: _showingTrips ? 'Post a trip' : 'Post an item',
+        onAction: _createNew,
       );
     }
 
@@ -220,29 +230,36 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
             );
           }
 
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: _showingTrips
-                ? MyTripCard(
-                    trip: _trips[index],
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => TripDetailScreen(trip: _trips[index]),
+          return FadeSlideIn(
+            index: index,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Pressable(
+                child: _showingTrips
+                    ? MyTripCard(
+                        trip: _trips[index],
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                TripDetailScreen(trip: _trips[index]),
+                          ),
+                        ),
+                        onEdit: () => _editTrip(_trips[index]),
+                        onDelete: () => _deleteTrip(_trips[index]),
+                      )
+                    : MyGoodCard(
+                        good: _goods[index],
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                GoodDetailScreen(good: _goods[index]),
+                          ),
+                        ),
+                        onEdit: () => _editGood(_goods[index]),
+                        onDelete: () => _deleteGood(_goods[index]),
                       ),
-                    ),
-                    onEdit: () => _editTrip(_trips[index]),
-                    onDelete: () => _deleteTrip(_trips[index]),
-                  )
-                : MyGoodCard(
-                    good: _goods[index],
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => GoodDetailScreen(good: _goods[index]),
-                      ),
-                    ),
-                    onEdit: () => _editGood(_goods[index]),
-                    onDelete: () => _deleteGood(_goods[index]),
-                  ),
+              ),
+            ),
           );
         },
       ),
@@ -261,7 +278,7 @@ class _AddAnotherTip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0x0AFF5A46),
+      color: const Color(0x1F6EE7B7),
       borderRadius: BorderRadius.circular(AppRadii.card),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadii.card),

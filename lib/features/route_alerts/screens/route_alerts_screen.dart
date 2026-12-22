@@ -5,6 +5,7 @@ import '../../../core/api/route_alert_repository.dart';
 import '../../../core/models/route_alert.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../core/widgets/app_toast.dart';
 
 class RouteAlertsScreen extends StatefulWidget {
   const RouteAlertsScreen({super.key});
@@ -63,7 +64,8 @@ class _RouteAlertsScreenState extends State<RouteAlertsScreen> {
       setState(() => _alerts = [created, ..._alerts]);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -96,7 +98,7 @@ class _RouteAlertsScreenState extends State<RouteAlertsScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return Center(child: CircularProgressIndicator(color: AppColors.primary));
+      return Center(child: CircularProgressIndicator(color: AppColors.accent));
     }
 
     if (_errorMessage != null && _alerts.isEmpty) {
@@ -130,8 +132,7 @@ class _RouteAlertsScreenState extends State<RouteAlertsScreen> {
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadii.tile),
-              border: Border.all(color: AppColors.border),
-              boxShadow: AppShadows.subtle,
+              boxShadow: AppShadows.card,
             ),
             child: Row(
               children: [
@@ -139,7 +140,7 @@ class _RouteAlertsScreenState extends State<RouteAlertsScreen> {
                   alert.watchType == RouteAlertWatchType.travelers
                       ? Icons.flight_takeoff_rounded
                       : Icons.inventory_2_outlined,
-                  color: AppColors.primary,
+                  color: AppColors.accent,
                 ),
                 const SizedBox(width: 14),
                 Expanded(

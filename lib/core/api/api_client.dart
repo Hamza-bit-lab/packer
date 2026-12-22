@@ -95,8 +95,15 @@ class ApiClient {
     Map<String, String> fields, {
     String? filePath,
     String fileField = 'photo',
+    Map<String, String> extraFiles = const {},
   }) async {
-    return _multipart(path, fields, filePath: filePath, fileField: fileField);
+    return _multipart(
+      path,
+      fields,
+      filePath: filePath,
+      fileField: fileField,
+      extraFiles: extraFiles,
+    );
   }
 
   Future<Map<String, dynamic>> _multipart(
@@ -105,6 +112,7 @@ class ApiClient {
     String? filePath,
     required String fileField,
     String? method,
+    Map<String, String> extraFiles = const {},
   }) async {
     final response = await _send(() async {
       final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
@@ -121,6 +129,12 @@ class ApiClient {
       if (filePath != null) {
         request.files.add(
           await http.MultipartFile.fromPath(fileField, filePath),
+        );
+      }
+
+      for (final entry in extraFiles.entries) {
+        request.files.add(
+          await http.MultipartFile.fromPath(entry.key, entry.value),
         );
       }
 
@@ -236,6 +250,7 @@ class ApiClient {
     throw ApiException(
       message ?? 'Something went wrong. Please try again.',
       statusCode: status,
+      code: body?['code'] is String ? body!['code'] as String : null,
     );
   }
 

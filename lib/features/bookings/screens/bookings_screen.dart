@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/motion.dart';
+
 import '../../../core/api/booking_repository.dart';
 import '../../../core/api/rating_repository.dart';
 import '../../../core/models/booking.dart';
@@ -12,6 +14,11 @@ import '../../legal/safety_disclaimer.dart';
 import '../widgets/booking_card.dart';
 import '../widgets/delivery_confirmation_flow.dart';
 import '../widgets/rate_user_dialog.dart';
+import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/confirm_sheet.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../feed/screens/feed_screen.dart';
+import '../../../core/widgets/trust_helpers.dart';
 
 const _kFilterLabels = ['All', 'Pending', 'Active', 'Done'];
 
@@ -45,6 +52,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
   String? _errorMessage;
   int? _loadingBookingId;
   int _filterIndex = 0;
+  int _roleIndex = 0; // 0 all, 1 I'm sending, 2 I'm carrying
 
   @override
   void initState() {
@@ -90,7 +98,9 @@ class _BookingsScreenState extends State<BookingsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (handleIdRequired(context, e)) return;
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -123,7 +133,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
         comment: result.comment,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: const Text('Thanks for your feedback!'),
           backgroundColor: AppColors.success,
@@ -131,7 +142,8 @@ class _BookingsScreenState extends State<BookingsScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      AppToast.show(
+        context,
         SnackBar(
           content: Text(e.toString().replaceFirst('ApiException: ', '')),
           backgroundColor: AppColors.error,
@@ -163,7 +175,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
     final myId = context.watch<AuthProvider>().user?.id;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Shipments')),
+      appBar: AppBar(title: const Text('My shipments')),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -174,6 +186,24 @@ class _BookingsScreenState extends State<BookingsScreen> {
                 labels: _kFilterLabels,
                 selectedIndex: _filterIndex,
                 onChanged: (index) => setState(() => _filterIndex = index),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final (i, label) in const [
+                    (0, 'All'),
+                    (1, "I'm sending"),
+                    (2, "I'm carrying"),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _roleIndex == i,
+                      onSelected: (_) => setState(() => _roleIndex = i),
+                    ),
+                ],
               ),
             ),
             Expanded(child: _buildBody(myId)),
@@ -196,20 +226,41 @@ class _BookingsScreenState extends State<BookingsScreen> {
     }
 
     if (_bookings.isEmpty) {
-      return _MessageView(
-        message:
-            'No shipments yet. Find a traveler or an item from the Home tab to get started.',
-        onRetry: _load,
+      return EmptyState(
+        icon: Icons.luggage_rounded,
+        title: 'No shipments yet',
+        message: 'Find a traveler heading your way, or an item you can carry.',
+        actionLabel: 'Find a traveler',
+        onAction: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const FeedScreen(type: FeedType.travelers),
+          ),
+        ),
+        secondaryLabel: 'Browse items to carry',
+        onSecondary: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const FeedScreen(type: FeedType.goods),
+          ),
+        ),
       );
     }
 
     final visible = _bookings
         .where((booking) => _matchesFilter(booking, _filterIndex))
+        .where(
+          (booking) => switch (_roleIndex) {
+            1 => booking.sender.id == myId,
+            2 => booking.traveler.id == myId,
+            _ => true,
+          },
+        )
         .toList();
 
     if (visible.isEmpty) {
       return _MessageView(
-        message: 'Nothing in "${_kFilterLabels[_filterIndex]}" right now.',
+        message: _roleIndex == 0
+            ? 'Nothing in "${_kFilterLabels[_filterIndex]}" right now.'
+            : 'No ${_roleIndex == 1 ? "parcels you are sending" : "parcels you are carrying"} here right now.',
         onRetry: _load,
       );
     }
@@ -227,23 +278,81 @@ class _BookingsScreenState extends State<BookingsScreen> {
               ? booking.sender.name
               : booking.traveler.name;
 
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: BookingCard(
-              booking: booking,
-              currentUserId: myId ?? -1,
-              isActionLoading: _loadingBookingId == booking.id,
-              onAccept: () => _acceptBooking(booking.id),
-              onReject: () =>
-                  _handle(booking.id, (repo) => repo.reject(booking.id)),
-              onMarkInTransit: () =>
-                  _handle(booking.id, (repo) => repo.markInTransit(booking.id)),
-              onMarkArrived: () =>
-                  _handle(booking.id, (repo) => repo.markArrived(booking.id)),
-              onCancel: () =>
-                  _handle(booking.id, (repo) => repo.cancel(booking.id)),
-              onComplete: () => _confirmComplete(booking),
-              onRate: () => _rate(booking, otherPartyName),
+          return FadeSlideIn(
+            index: index,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Pressable(
+                child: BookingCard(
+                  booking: booking,
+                  currentUserId: myId ?? -1,
+                  isActionLoading: _loadingBookingId == booking.id,
+                  onAccept: () => _acceptBooking(booking.id),
+                  onReject: () async {
+                    if (await confirmAction(
+                      context,
+                      title: 'Decline this request?',
+                      message:
+                          'The sender will be told you are not taking this parcel.',
+                      confirmLabel: 'Decline',
+                      icon: Icons.close_rounded,
+                      danger: true,
+                    )) {
+                      _handle(booking.id, (repo) => repo.reject(booking.id));
+                    }
+                  },
+                  onMarkInTransit: () async {
+                    if (await confirmAction(
+                      context,
+                      title: 'Start the trip?',
+                      message:
+                          'Check the parcel is legal and safe to carry, then take a photo of it. The photo protects you both if its condition is questioned later.',
+                      confirmLabel: 'Take photo & start',
+                      icon: Icons.flight_takeoff_rounded,
+                    )) {
+                      final photo = await takeProofPhoto();
+                      if (photo == null) return;
+                      _handle(
+                        booking.id,
+                        (repo) => repo.markInTransit(
+                          booking.id,
+                          pickupPhotoPath: photo,
+                        ),
+                      );
+                    }
+                  },
+                  onMarkArrived: () async {
+                    if (await confirmAction(
+                      context,
+                      title: 'Mark as arrived?',
+                      message:
+                          'The sender and receiver will be told you have reached the destination.',
+                      confirmLabel: 'Yes, arrived',
+                      icon: Icons.flag_rounded,
+                    )) {
+                      _handle(
+                        booking.id,
+                        (repo) => repo.markArrived(booking.id),
+                      );
+                    }
+                  },
+                  onCancel: () async {
+                    if (await confirmAction(
+                      context,
+                      title: 'Cancel this booking?',
+                      message:
+                          'This cannot be undone. The other person will be notified.',
+                      confirmLabel: 'Cancel booking',
+                      icon: Icons.cancel_outlined,
+                      danger: true,
+                    )) {
+                      _handle(booking.id, (repo) => repo.cancel(booking.id));
+                    }
+                  },
+                  onComplete: () => _confirmComplete(booking),
+                  onRate: () => _rate(booking, otherPartyName),
+                ),
+              ),
             ),
           );
         },
