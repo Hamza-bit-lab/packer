@@ -13,6 +13,7 @@ import '../../feed/widgets/id_verified_badge.dart';
 import '../../feed/widgets/user_avatar.dart';
 import '../../feed/widgets/verified_badge.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/empty_state.dart';
 
 class PublicProfileScreen extends StatefulWidget {
   const PublicProfileScreen({super.key, required this.userId});
@@ -178,22 +179,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
 
     final user = _user;
     if (user == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _errorMessage ?? 'Profile not found.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 16),
-              TextButton(onPressed: _load, child: const Text('Retry')),
-            ],
-          ),
-        ),
+      return ErrorState(
+        title: _errorMessage == null ? 'Profile not found' : "Couldn't load this",
+        message: _errorMessage ?? 'This profile may no longer exist.',
+        onRetry: _load,
       );
     }
 

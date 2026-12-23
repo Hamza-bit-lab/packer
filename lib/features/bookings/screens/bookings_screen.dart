@@ -222,7 +222,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
     }
 
     if (_errorMessage != null && _bookings.isEmpty) {
-      return _MessageView(message: _errorMessage!, onRetry: _load);
+      return ErrorState(message: _errorMessage!, onRetry: _load);
     }
 
     if (_bookings.isEmpty) {
@@ -242,6 +242,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
             builder: (_) => const FeedScreen(type: FeedType.goods),
           ),
         ),
+        onRefresh: _load,
       );
     }
 
@@ -257,11 +258,13 @@ class _BookingsScreenState extends State<BookingsScreen> {
         .toList();
 
     if (visible.isEmpty) {
-      return _MessageView(
+      return EmptyState(
+        icon: Icons.inventory_2_outlined,
+        title: 'Nothing here right now',
         message: _roleIndex == 0
-            ? 'Nothing in "${_kFilterLabels[_filterIndex]}" right now.'
-            : 'No ${_roleIndex == 1 ? "parcels you are sending" : "parcels you are carrying"} here right now.',
-        onRetry: _load,
+            ? 'No shipments under "${_kFilterLabels[_filterIndex]}". Try another filter.'
+            : 'No ${_roleIndex == 1 ? "parcels you are sending" : "parcels you are carrying"} at the moment.',
+        onRefresh: _load,
       );
     }
 
@@ -361,36 +364,3 @@ class _BookingsScreenState extends State<BookingsScreen> {
   }
 }
 
-class _MessageView extends StatelessWidget {
-  const _MessageView({required this.message, required this.onRetry});
-
-  final String message;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              color: AppColors.textSecondary,
-              size: 48,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            const SizedBox(height: 16),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}

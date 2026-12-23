@@ -8,6 +8,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../feed/widgets/user_avatar.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/skeleton.dart';
+import '../../../core/widgets/empty_state.dart';
 
 /// The people this user has blocked — lets them see who, and undo it.
 class BlockedUsersScreen extends StatefulWidget {
@@ -96,13 +97,15 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     }
 
     if (_errorMessage != null && _blocked.isEmpty) {
-      return _MessageView(message: _errorMessage!, onRetry: _load);
+      return ErrorState(message: _errorMessage!, onRetry: _load);
     }
 
     if (_blocked.isEmpty) {
-      return _MessageView(
-        message: "You haven't blocked anyone. Blocked users will show up here.",
-        onRetry: _load,
+      return EmptyState(
+        icon: Icons.shield_outlined,
+        title: 'No blocked users',
+        message: "You haven't blocked anyone. People you block will show up here.",
+        onRefresh: _load,
       );
     }
 
@@ -159,32 +162,3 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
   }
 }
 
-class _MessageView extends StatelessWidget {
-  const _MessageView({required this.message, required this.onRetry});
-
-  final String message;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.block_rounded, color: AppColors.textSecondary, size: 48),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            const SizedBox(height: 16),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}

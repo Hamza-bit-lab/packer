@@ -8,6 +8,7 @@ import '../../../core/widgets/skeleton.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../trips/screens/trip_detail_screen.dart';
 import '../widgets/trip_card.dart';
+import '../../../core/widgets/empty_state.dart';
 
 /// Browse all travelers with no search gate.
 class AllTravelersScreen extends StatefulWidget {
@@ -91,11 +92,16 @@ class _AllTravelersScreenState extends State<AllTravelersScreen> {
     }
 
     if (_errorMessage != null && _trips.isEmpty) {
-      return _MessageView(message: _errorMessage!, onRetry: _load);
+      return ErrorState(message: _errorMessage!, onRetry: _load);
     }
 
     if (_trips.isEmpty) {
-      return _MessageView(message: 'No travelers found yet.');
+      return EmptyState(
+        icon: Icons.flight_takeoff_rounded,
+        title: 'No travelers yet',
+        message: 'No one has posted a trip yet. Check back soon.',
+        onRefresh: _load,
+      );
     }
 
     return RefreshIndicator(
@@ -144,38 +150,3 @@ class _AllTravelersScreenState extends State<AllTravelersScreen> {
   }
 }
 
-class _MessageView extends StatelessWidget {
-  const _MessageView({required this.message, this.onRetry});
-
-  final String message;
-  final Future<void> Function()? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.travel_explore_rounded,
-              color: AppColors.textSecondary,
-              size: 48,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            if (onRetry != null) ...[
-              const SizedBox(height: 16),
-              TextButton(onPressed: onRetry, child: const Text('Retry')),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}

@@ -91,10 +91,6 @@ class Booking {
   final bool myRatingGiven;
   final BookingTimelineData timeline;
   final DateTime createdAt;
-
-  bool isMineAsSender(int userId) => sender.id == userId;
-
-  bool isMineAsTraveler(int userId) => traveler.id == userId;
 }
 
 /// When each step of a booking happened (null until it does).

@@ -12,6 +12,7 @@ import '../../../core/widgets/skeleton.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../feed/widgets/date_format.dart';
 import '../providers/notification_provider.dart';
+import '../../../core/widgets/empty_state.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -171,13 +172,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
 
     if (_errorMessage != null && _notifications.isEmpty) {
-      return _MessageView(message: _errorMessage!, onRetry: _load);
+      return ErrorState(message: _errorMessage!, onRetry: _load);
     }
 
     if (_notifications.isEmpty) {
-      return _MessageView(
-        message: "You're all caught up — no notifications yet.",
-        onRetry: _load,
+      return EmptyState(
+        icon: Icons.notifications_none_rounded,
+        title: "You're all caught up",
+        message:
+            'Updates about your trips, items and shipments will appear here.',
+        onRefresh: _load,
       );
     }
 
@@ -451,36 +455,3 @@ class _NotificationRow extends StatelessWidget {
   }
 }
 
-class _MessageView extends StatelessWidget {
-  const _MessageView({required this.message, required this.onRetry});
-
-  final String message;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.notifications_none_rounded,
-              color: AppColors.textSecondary,
-              size: 48,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            const SizedBox(height: 16),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}

@@ -6,6 +6,7 @@ import '../../../core/models/route_alert.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/empty_state.dart';
 
 class RouteAlertsScreen extends StatefulWidget {
   const RouteAlertsScreen({super.key});
@@ -102,19 +103,18 @@ class _RouteAlertsScreenState extends State<RouteAlertsScreen> {
     }
 
     if (_errorMessage != null && _alerts.isEmpty) {
-      return _MessageView(
-        message: _errorMessage!,
-        onRetry: _load,
-        onAdd: _addAlert,
-      );
+      return ErrorState(message: _errorMessage!, onRetry: _load);
     }
 
     if (_alerts.isEmpty) {
-      return _MessageView(
+      return EmptyState(
+        icon: Icons.notifications_active_outlined,
+        title: 'No route alerts yet',
         message:
-            "Get notified when a new trip or item is posted on a route you care about.",
-        onRetry: _load,
-        onAdd: _addAlert,
+            'Pick a route you care about and we will notify you when a new trip or item is posted on it.',
+        actionLabel: 'Add a route alert',
+        onAction: _addAlert,
+        onRefresh: _load,
       );
     }
 
@@ -183,47 +183,6 @@ class _RouteAlertsScreenState extends State<RouteAlertsScreen> {
   }
 }
 
-class _MessageView extends StatelessWidget {
-  const _MessageView({
-    required this.message,
-    required this.onRetry,
-    required this.onAdd,
-  });
-
-  final String message;
-  final Future<void> Function() onRetry;
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.bookmark_border_rounded,
-              color: AppColors.textSecondary,
-              size: 48,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: onAdd,
-              child: const Text('Add a route alert'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _NewAlert {
   _NewAlert({

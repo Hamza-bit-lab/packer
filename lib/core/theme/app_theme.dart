@@ -156,14 +156,6 @@ class AppDecorations {
     );
   }
 
-  /// Quiet grey well inside a white card.
-  static BoxDecoration flatCard({double radius = AppRadii.tile, Color? color}) {
-    return BoxDecoration(
-      color: color ?? AppColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(radius),
-    );
-  }
-
   /// The one dark highlight card on a screen.
   static BoxDecoration inkCard({double radius = AppRadii.card}) {
     return BoxDecoration(

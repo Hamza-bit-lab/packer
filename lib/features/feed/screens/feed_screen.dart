@@ -20,6 +20,7 @@ import '../../../core/api/route_alert_repository.dart';
 import '../../../core/models/route_alert.dart';
 import '../../../core/utils/require_login.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/empty_state.dart';
 
 enum FeedType { travelers, goods }
 
@@ -315,9 +316,10 @@ class _FeedListState extends State<_FeedList>
 
   Widget _buildBody(int itemCount) {
     if (!_hasSearched) {
-      return _MessageView(
+      return const EmptyState(
         icon: Icons.search_rounded,
-        message: 'Enter a from and to city above, then search.',
+        title: 'Search a route',
+        message: 'Enter a from and to city above, then tap search.',
       );
     }
 
@@ -329,15 +331,19 @@ class _FeedListState extends State<_FeedList>
     }
 
     if (_errorMessage != null && itemCount == 0) {
-      return _MessageView(message: _errorMessage!, onRetry: _load);
+      return ErrorState(message: _errorMessage!, onRetry: _load);
     }
 
     if (itemCount == 0) {
-      return _MessageView(
+      return EmptyState(
+        icon: widget.isTravelers
+            ? Icons.flight_takeoff_rounded
+            : Icons.inventory_2_rounded,
+        title: widget.isTravelers ? 'No trips found' : 'No items found',
         message: widget.isTravelers
-            ? 'No trips found for these cities yet.'
-            : 'No items found for these cities yet.',
-        onRetry: _load,
+            ? 'No travelers are flying this route yet. Try other cities, or set a route alert and we will tell you when one is posted.'
+            : 'Nobody has posted an item for this route yet. Try other cities, or set a route alert.',
+        onRefresh: _load,
       );
     }
 
@@ -414,39 +420,3 @@ class _FeedListState extends State<_FeedList>
   }
 }
 
-class _MessageView extends StatelessWidget {
-  const _MessageView({
-    required this.message,
-    this.onRetry,
-    this.icon = Icons.travel_explore_rounded,
-  });
-
-  final String message;
-  final Future<void> Function()? onRetry;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: AppColors.textSecondary, size: 48),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            if (onRetry != null) ...[
-              const SizedBox(height: 16),
-              TextButton(onPressed: onRetry, child: const Text('Retry')),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}

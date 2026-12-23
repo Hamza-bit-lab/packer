@@ -21,6 +21,7 @@ import '../../../core/api/report_repository.dart';
 import '../../profile/screens/public_profile_screen.dart'
     show ReportDialog, ReportSubmission;
 import '../../../core/models/user.dart';
+import '../../../core/widgets/empty_state.dart';
 
 /// Single shipment view, opened from a booking notification.
 class BookingDetailScreen extends StatefulWidget {
@@ -197,22 +198,10 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
 
     final booking = _booking;
     if (booking == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _errorMessage ?? 'Shipment not found.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 16),
-              TextButton(onPressed: _load, child: const Text('Retry')),
-            ],
-          ),
-        ),
+      return ErrorState(
+        title: _errorMessage == null ? 'Shipment not found' : "Couldn't load this",
+        message: _errorMessage ?? 'It may have been removed.',
+        onRetry: _load,
       );
     }
 

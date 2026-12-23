@@ -19,8 +19,6 @@ class ApiException implements Exception {
 
   bool get isUnauthorized => statusCode == 401;
 
-  String? firstErrorFor(String field) => errors[field]?.first;
-
   @override
   String toString() => message;
 }

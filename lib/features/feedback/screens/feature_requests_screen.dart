@@ -10,6 +10,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../feed/widgets/date_format.dart';
 import '../widgets/suggest_feature_sheet.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/widgets/empty_state.dart';
 
 class FeatureRequestsScreen extends StatefulWidget {
   const FeatureRequestsScreen({super.key});
@@ -235,17 +236,7 @@ class _FeatureRequestsScreenState extends State<FeatureRequestsScreen> {
     if (_errorMessage != null && _requests.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Column(
-          children: [
-            Text(
-              _errorMessage!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
-            ),
-            const SizedBox(height: 12),
-            TextButton(onPressed: _load, child: const Text('Retry')),
-          ],
-        ),
+        child: ErrorState(message: _errorMessage!, onRetry: _load),
       );
     }
 

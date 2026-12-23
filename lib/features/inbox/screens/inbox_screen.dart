@@ -10,6 +10,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../chat/screens/chat_screen.dart';
 import '../../feed/widgets/user_avatar.dart';
 import '../providers/inbox_provider.dart';
+import '../../../core/widgets/empty_state.dart';
 
 /// List of the user's conversations; tap to open the chat.
 class InboxScreen extends StatefulWidget {
@@ -88,14 +89,15 @@ class _InboxScreenState extends State<InboxScreen> {
     }
 
     if (_errorMessage != null && _conversations.isEmpty) {
-      return _MessageView(message: _errorMessage!, onRetry: _load);
+      return ErrorState(message: _errorMessage!, onRetry: _load);
     }
 
     if (_conversations.isEmpty) {
-      return _MessageView(
-        message:
-            "No messages yet. Start a conversation from any trip or item's details page.",
-        onRetry: _load,
+      return EmptyState(
+        icon: Icons.chat_bubble_outline_rounded,
+        title: 'No messages yet',
+        message: 'Open any trip or item and tap Message to start a conversation.',
+        onRefresh: _load,
       );
     }
 
@@ -208,36 +210,3 @@ class _InboxScreenState extends State<InboxScreen> {
   }
 }
 
-class _MessageView extends StatelessWidget {
-  const _MessageView({required this.message, required this.onRetry});
-
-  final String message;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.chat_bubble_outline_rounded,
-              color: AppColors.textSecondary,
-              size: 48,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            const SizedBox(height: 16),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}

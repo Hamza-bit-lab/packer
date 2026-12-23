@@ -8,6 +8,7 @@ import '../../../core/widgets/skeleton.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../widgets/booking_card.dart';
 import 'booking_detail_screen.dart';
+import '../../../core/widgets/empty_state.dart';
 
 /// Statuses counted as settled booking history.
 const pastBookingStatuses = {
@@ -83,13 +84,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
 
     if (_errorMessage != null && _bookings.isEmpty) {
-      return _MessageView(message: _errorMessage!, onRetry: _load);
+      return ErrorState(message: _errorMessage!, onRetry: _load);
     }
 
     final past = pastBookingsSortedByRecency(_bookings);
 
     if (past.isEmpty) {
-      return _MessageView(message: 'No past shipments yet.', onRetry: _load);
+      return EmptyState(
+        icon: Icons.history_rounded,
+        title: 'No past shipments',
+        message: 'Delivered and cancelled shipments will show up here.',
+        onRefresh: _load,
+      );
     }
 
     return RefreshIndicator(
@@ -118,36 +124,3 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
-class _MessageView extends StatelessWidget {
-  const _MessageView({required this.message, required this.onRetry});
-
-  final String message;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.history_rounded,
-              color: AppColors.textSecondary,
-              size: 48,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            const SizedBox(height: 16),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}

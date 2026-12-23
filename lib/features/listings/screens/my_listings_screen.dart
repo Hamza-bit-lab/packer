@@ -199,7 +199,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     }
 
     if (_errorMessage != null && itemCount == 0) {
-      return _MessageView(message: _errorMessage!, onRetry: _load);
+      return ErrorState(message: _errorMessage!, onRetry: _load);
     }
 
     if (itemCount == 0) {
@@ -213,6 +213,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
             : 'Need something delivered abroad? Describe it and travelers will find you.',
         actionLabel: _showingTrips ? 'Post a trip' : 'Post an item',
         onAction: _createNew,
+        onRefresh: _load,
       );
     }
 
@@ -328,36 +329,3 @@ class _AddAnotherTip extends StatelessWidget {
   }
 }
 
-class _MessageView extends StatelessWidget {
-  const _MessageView({required this.message, required this.onRetry});
-
-  final String message;
-  final Future<void> Function() onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.inventory_2_outlined,
-              color: AppColors.textSecondary,
-              size: 48,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-            ),
-            const SizedBox(height: 16),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}
