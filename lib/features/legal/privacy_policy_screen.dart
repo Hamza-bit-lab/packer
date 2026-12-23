@@ -9,7 +9,7 @@ const String privacyLastUpdated = 'Last updated: 23 December 2026';
 const List<SafetyDisclaimerSection> _privacySections = [
   SafetyDisclaimerSection(
     'The short version',
-    'Packer connects travelers with spare luggage space to senders who need something carried abroad. We collect only what the app needs to work. We do not sell your information, show ads, or use advertising or analytics trackers. We do not process payments and never see card details. You can delete your account and all your data yourself at any time.',
+    'Packer connects travelers with spare luggage space to senders who need something carried abroad. We collect only what the app needs to work. We do not sell your information and we do not use analytics trackers. Packer shows ads in the browse lists, provided by Google AdMob (see "Ads" below). We do not process payments and never see card details. You can delete your account and all your data yourself at any time.',
   ),
   SafetyDisclaimerSection(
     'Who this policy covers',
@@ -27,7 +27,7 @@ const List<SafetyDisclaimerSection> _privacySections = [
         '• Safety and feedback: reports, blocked users, feature-board ideas and votes.\n'
         '• Preferences: notification settings, saved route alerts, preferred currency, and your invite code and the code you signed up with.\n'
         '• Automatic: a push-notification token and device type, last-active time, view counts on listings, and standard server logs (IP address, app version, errors) for security and troubleshooting.\n\n'
-        'We do not collect card or bank details, your contacts, your microphone, your precise location, or advertising identifiers.',
+        'We do not collect card or bank details, your contacts, your microphone, or your precise location. Google AdMob, which serves our ads, may collect device and advertising identifiers, as described under "Ads" below.',
   ),
   SafetyDisclaimerSection(
     'Device permissions',
@@ -44,7 +44,7 @@ const List<SafetyDisclaimerSection> _privacySections = [
         '• To build trust: show ratings, review counts and verification badges, and review reports.\n'
         '• To keep Packer safe: detect fraud and misuse, enforce our terms, and suspend accounts that break them.\n'
         '• To comply with the law.\n\n'
-        'We do not use your information for advertising or automated profiling.',
+        'We do not use your personal details (name, ID, messages) to target ads, and we do not make decisions about you by automated profiling.',
   ),
   SafetyDisclaimerSection(
     'What other people can see',
@@ -65,11 +65,17 @@ const List<SafetyDisclaimerSection> _privacySections = [
   ),
   SafetyDisclaimerSection(
     'Who we share information with',
-    'We do not sell personal information and do not share it with advertisers. We share it only with:\n\n'
+    'We do not sell personal information. We share it only with:\n\n'
         '• Other users, as described above.\n'
-        '• Service providers that help us run Packer: Google Firebase Cloud Messaging (push notifications), Google Sign-In (only if you use it), and our web hosting and email provider.\n'
+        '• Service providers that help us run Packer: Google Firebase Cloud Messaging (push notifications), Google Sign-In (only if you use it), Google AdMob (ads, see below), and our web hosting and email provider.\n'
         '• Authorities, when legally required or needed to protect people\'s safety.\n'
         '• A successor, if Packer is ever merged with or acquired. We would tell you first.',
+  ),
+  SafetyDisclaimerSection(
+    'Ads',
+    'Packer shows ads between listings in the browse feed. They are provided by Google AdMob. Ads never appear on identity verification, chat, booking or delivery-code screens.\n\n'
+        'To show and measure ads, Google may collect your device\'s advertising ID, IP address, device and app information, and how you interact with ads. We do not give Google your name, email, ID documents, messages or trip details.\n\n'
+        'Where the law requires it (for example the EEA and UK), we ask for your consent before showing personalised ads, and you can change your choice any time under Profile, "Ad privacy choices". You can also reset or delete your advertising ID in your phone settings. Learn how Google uses data at policies.google.com/technologies/partner-sites.',
   ),
   SafetyDisclaimerSection(
     'How long we keep information',

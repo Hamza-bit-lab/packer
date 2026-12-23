@@ -1,3 +1,4 @@
+import '../../ads/banner_ad_slot.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -313,6 +314,8 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          const BannerAdSlot(),
           const SizedBox(height: 20),
           DetailPhotoBox(
             photoUrl: good.photoUrl,

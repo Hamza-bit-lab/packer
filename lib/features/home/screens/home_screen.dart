@@ -1,3 +1,4 @@
+import '../../ads/banner_ad_slot.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -242,7 +243,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                const Center(child: BannerAdSlot()),
+                const SizedBox(height: 4),
                 FadeSlideIn(
                   index: 3,
                   child: Pressable(

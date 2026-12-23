@@ -1,3 +1,4 @@
+import '../../ads/banner_ad_slot.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -593,6 +594,8 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                 label: const Text('Chat on Packer'),
               ),
             ],
+            const SizedBox(height: 18),
+            const BannerAdSlot(),
           ],
         ),
       ),

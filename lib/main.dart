@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/providers/preferences_provider.dart';
+import 'core/services/ads_service.dart';
 import 'core/services/deep_link_router.dart';
 import 'core/services/push_notification_service.dart';
 import 'core/theme/app_theme.dart';
@@ -24,6 +25,7 @@ void main() {
   // Firebase init runs after the first frame so it doesn't block the splash.
   runApp(const PackerApp());
   unawaited(_initializeFirebase());
+  unawaited(AdsService.instance.start());
 }
 
 Future<void> _initializeFirebase() async {

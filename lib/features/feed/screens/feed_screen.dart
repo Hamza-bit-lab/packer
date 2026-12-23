@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../ads/banner_ad_slot.dart';
 
 import '../../../core/widgets/motion.dart';
 import 'package:provider/provider.dart';
@@ -352,11 +353,12 @@ class _FeedListState extends State<_FeedList>
       color: AppColors.accent,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-        itemCount: itemCount + 1,
-        itemBuilder: (context, index) {
-          if (index == itemCount) {
-            return _buildFooter();
-          }
+        // Row 0 is the ad: people rarely scroll to the end of a long feed.
+        itemCount: itemCount + 2,
+        itemBuilder: (context, rawIndex) {
+          if (rawIndex == 0) return const BannerAdSlot();
+          if (rawIndex == itemCount + 1) return _buildFooter();
+          final index = rawIndex - 1;
 
           if (widget.isTravelers) {
             final trip = _trips[index];
@@ -419,4 +421,3 @@ class _FeedListState extends State<_FeedList>
     return const SizedBox(height: 8);
   }
 }
-

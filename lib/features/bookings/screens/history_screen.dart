@@ -1,3 +1,4 @@
+import '../../ads/banner_ad_slot.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -103,9 +104,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       color: AppColors.primary,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-        itemCount: past.length,
-        itemBuilder: (context, index) {
-          final booking = past[index];
+        itemCount: past.length + 1,
+        itemBuilder: (context, rawIndex) {
+          if (rawIndex == 0) return const BannerAdSlot();
+          final booking = past[rawIndex - 1];
           return Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: GestureDetector(
@@ -123,4 +125,3 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 }
-

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/api/feed_repository.dart';
+import '../../ads/banner_ad_slot.dart';
 import '../../../core/models/trip.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/skeleton.dart';
@@ -109,11 +110,12 @@ class _AllTravelersScreenState extends State<AllTravelersScreen> {
       color: AppColors.primary,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        itemCount: _trips.length + 1,
-        itemBuilder: (context, index) {
-          if (index == _trips.length) {
-            return _buildFooter();
-          }
+        // Row 0 is the ad; the list can be long, so it goes on top.
+        itemCount: _trips.length + 2,
+        itemBuilder: (context, rawIndex) {
+          if (rawIndex == 0) return const BannerAdSlot();
+          if (rawIndex == _trips.length + 1) return _buildFooter();
+          final index = rawIndex - 1;
 
           final trip = _trips[index];
           return Padding(
@@ -149,4 +151,3 @@ class _AllTravelersScreenState extends State<AllTravelersScreen> {
     return const SizedBox(height: 8);
   }
 }
-

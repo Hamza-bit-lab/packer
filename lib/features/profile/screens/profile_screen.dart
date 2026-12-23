@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/providers/preferences_provider.dart';
+import '../../../core/services/ads_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -294,6 +295,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             builder: (_) => const SafetyGuidelinesScreen(),
                           ),
                         ),
+                      ),
+                      ValueListenableBuilder<bool>(
+                        valueListenable:
+                            AdsService.instance.privacyOptionsRequired,
+                        builder: (context, required, _) {
+                          if (!required) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: _MenuRow(
+                              icon: Icons.ads_click_rounded,
+                              label: 'Ad privacy choices',
+                              subtitle: 'Change how ads use your data',
+                              onTap: AdsService.instance.showPrivacyOptions,
+                            ),
+                          );
+                        },
                       ),
                       const SizedBox(height: 22),
                       Container(
