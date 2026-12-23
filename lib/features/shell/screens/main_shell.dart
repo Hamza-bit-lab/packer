@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/services/deep_link_router.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../../core/widgets/bottom_tab_bar.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -88,6 +89,10 @@ class _MainShellState extends State<MainShell> {
           _inboxProvider.refreshNow();
         });
     _maybeShowSafetyDisclaimer();
+    // Opens any notification tap that arrived before the app was ready.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => DeepLinkRouter.instance.setReady(true),
+    );
   }
 
   /// Shown once per device; a permanent copy is in Profile → Safety Guidelines.
@@ -105,6 +110,7 @@ class _MainShellState extends State<MainShell> {
 
   @override
   void dispose() {
+    DeepLinkRouter.instance.setReady(false);
     _pageController.dispose();
     _foregroundPushSubscription?.cancel();
     _notificationProvider.dispose();
@@ -162,7 +168,7 @@ class _MainShellState extends State<MainShell> {
             const TabBarNavItem(
               icon: Icons.inventory_2_outlined,
               selectedIcon: Icons.inventory_2_rounded,
-              label: 'My Posts',
+              label: 'Listings',
             ),
             TabBarNavItem(
               icon: Icons.notifications_outlined,

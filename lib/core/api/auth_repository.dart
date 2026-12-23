@@ -19,6 +19,7 @@ class AuthRepository {
     String? phoneNumber,
     required String country,
     required String password,
+    String? referralCode,
   }) async {
     final response = await _client.post('/auth/register', {
       'name': name,
@@ -28,6 +29,8 @@ class AuthRepository {
       'country': country,
       'password': password,
       'password_confirmation': password,
+      if (referralCode != null && referralCode.isNotEmpty)
+        'referral_code': referralCode,
     });
 
     return AuthResult(

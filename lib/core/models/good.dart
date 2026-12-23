@@ -14,6 +14,7 @@ class Good {
     required this.sender,
     this.senderPhoneNumber,
     this.photoUrl,
+    this.photos = const [],
     this.viewsCount = 0,
     this.pickupPreference = PickupMethod.senderDelivers,
   });
@@ -33,6 +34,10 @@ class Good {
       sender: User.fromJson(json['sender'] as Map<String, dynamic>),
       senderPhoneNumber: json['sender_phone_number'] as String?,
       photoUrl: json['photo_url'] as String?,
+      photos: [
+        for (final p in (json['photos'] as List<dynamic>? ?? const []))
+          p as String,
+      ],
       viewsCount: json['views_count'] as int? ?? 0,
       pickupPreference: pickupMethodFromString(
         json['pickup_preference'] as String? ?? 'sender_delivers',
@@ -51,6 +56,9 @@ class Good {
   final User sender;
   final String? senderPhoneNumber;
   final String? photoUrl;
+
+  /// Up to four. Always includes [photoUrl] first when there is one.
+  final List<String> photos;
   final int viewsCount;
   final PickupMethod pickupPreference;
 }

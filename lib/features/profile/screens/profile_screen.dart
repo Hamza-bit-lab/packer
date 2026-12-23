@@ -18,6 +18,7 @@ import '../../route_alerts/screens/route_alerts_screen.dart';
 import '../widgets/currency_picker_sheet.dart';
 import '../widgets/delete_account_dialog.dart';
 import 'blocked_users_screen.dart';
+import 'invite_friends_screen.dart';
 import 'edit_profile_screen.dart';
 import 'id_verification_screen.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -159,6 +160,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => const IdVerificationScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _MenuRow(
+                        icon: Icons.card_giftcard_rounded,
+                        label: 'Invite friends',
+                        subtitle: 'Share your code and see who joined',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const InviteFriendsScreen(),
                           ),
                         ),
                       ),

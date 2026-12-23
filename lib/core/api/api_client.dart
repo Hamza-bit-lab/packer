@@ -79,6 +79,7 @@ class ApiClient {
     Map<String, String> fields, {
     String? filePath,
     String fileField = 'file',
+    Map<String, String> extraFiles = const {},
   }) async {
     return _multipart(
       path,
@@ -86,6 +87,7 @@ class ApiClient {
       filePath: filePath,
       fileField: fileField,
       method: 'PATCH',
+      extraFiles: extraFiles,
     );
   }
 

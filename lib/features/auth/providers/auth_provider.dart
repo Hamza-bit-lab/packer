@@ -8,6 +8,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/api/auth_repository.dart';
 import '../../../core/models/user.dart';
+import '../../../core/services/deep_link_router.dart';
 import '../../../core/services/push_notification_service.dart';
 
 enum AuthStatus { checking, authenticated, unauthenticated }
@@ -116,6 +117,7 @@ class AuthProvider extends ChangeNotifier {
     String? phoneNumber,
     required String country,
     required String password,
+    String? referralCode,
   }) {
     return _submit(
       () => _repository.register(
@@ -124,6 +126,7 @@ class AuthProvider extends ChangeNotifier {
         phoneNumber: phoneNumber,
         country: country,
         password: password,
+        referralCode: referralCode,
       ),
     );
   }
@@ -176,6 +179,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    DeepLinkRouter.instance.clear();
     // Unregister the push token while the auth token is still valid.
     await PushNotificationService.instance.unregisterForCurrentUser(_client);
 
@@ -190,6 +194,7 @@ class AuthProvider extends ChangeNotifier {
 
   /// Deletes the account, then signs out; throws [ApiException] on failure.
   Future<void> deleteAccount(String password) async {
+    DeepLinkRouter.instance.clear();
     await _repository.deleteAccount(password);
     // Server already removed the push token, nothing to unregister.
     await _clearSession();

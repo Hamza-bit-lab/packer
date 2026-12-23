@@ -29,6 +29,7 @@ class User {
     this.notifyBookings = true,
     this.notifyMessages = true,
     this.notifyRouteAlerts = true,
+    this.referralCode,
     this.trust,
   });
 
@@ -59,6 +60,7 @@ class User {
       notifyBookings: json['notify_bookings'] as bool? ?? true,
       notifyMessages: json['notify_messages'] as bool? ?? true,
       notifyRouteAlerts: json['notify_route_alerts'] as bool? ?? true,
+      referralCode: json['referral_code'] as String?,
       trust: json['trust'] is Map<String, dynamic>
           ? TrustStats.fromJson(json['trust'] as Map<String, dynamic>)
           : null,
@@ -107,6 +109,9 @@ class User {
   final bool notifyBookings;
   final bool notifyMessages;
   final bool notifyRouteAlerts;
+
+  /// Own account only; others never get it.
+  final String? referralCode;
 
   /// Extra public trust signals; only present on a single public profile.
   final TrustStats? trust;

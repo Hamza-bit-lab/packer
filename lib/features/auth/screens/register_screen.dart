@@ -21,6 +21,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _referralController = TextEditingController();
   String? _country;
 
   @override
@@ -28,6 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _referralController.dispose();
     super.dispose();
   }
 
@@ -40,6 +42,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       email: _emailController.text.trim(),
       country: _country!,
       password: _passwordController.text,
+      referralCode: _referralController.text.trim(),
     );
 
     if (success && mounted) {
@@ -157,6 +160,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             }
                             return null;
                           },
+                        ),
+                        const SizedBox(height: 24),
+                        const _FieldGroupLabel('Invited by a friend?'),
+                        const SizedBox(height: 12),
+                        AuthTextField(
+                          label: 'Referral code (optional)',
+                          icon: Icons.card_giftcard_rounded,
+                          controller: _referralController,
+                          textCapitalization: TextCapitalization.characters,
                         ),
                         const SizedBox(height: 32),
                         ElevatedButton(

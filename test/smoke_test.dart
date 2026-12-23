@@ -252,7 +252,7 @@ void main() {
     // The floating pill nav bar shows icons only (no text labels), keyed by
     // tab label rather than icon — some Material icon glyphs collide across
     // "_outlined"/"_rounded" families, so matching by icon can over-count.
-    const labels = ['Home', 'My Posts', 'Notifications', 'Inbox', 'Settings'];
+    const labels = ['Home', 'Listings', 'Notifications', 'Inbox', 'Settings'];
     for (final label in labels) {
       expect(find.byKey(ValueKey('nav_tab_$label')), findsOneWidget);
     }

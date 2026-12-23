@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/contact_actions.dart';
 import '../../../core/widgets/detail_photo_box.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../bookings/screens/booking_detail_screen.dart';
 import '../../chat/screens/chat_screen.dart';
 import '../../feed/widgets/route_row.dart';
 import '../../feed/widgets/user_avatar.dart';
@@ -38,6 +39,10 @@ class GoodDetailScreen extends StatefulWidget {
 class _GoodDetailScreenState extends State<GoodDetailScreen> {
   bool _isOffering = false;
 
+  /// My own live booking for this item, if any — then "Offer to carry" would
+  /// only fail with "already has an active booking", so we link to it instead.
+  Booking? _myBooking;
+
   // A just-posted trip already passed the safety confirmation in its form.
   bool _pickedNewTrip = false;
 
@@ -45,6 +50,27 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
   void initState() {
     super.initState();
     _registerView();
+    _findMyBooking();
+  }
+
+  Future<void> _findMyBooking() async {
+    final auth = context.read<AuthProvider>();
+    if (auth.status != AuthStatus.authenticated) return;
+    try {
+      final mine = await BookingRepository(auth.client).fetchMine();
+      const live = {
+        BookingStatus.pending,
+        BookingStatus.accepted,
+        BookingStatus.inTransit,
+        BookingStatus.arrivedAtDestination,
+      };
+      final match = mine.where(
+        (b) => b.good.id == widget.good.id && live.contains(b.status),
+      );
+      if (mounted && match.isNotEmpty) setState(() => _myBooking = match.first);
+    } catch (_) {
+      // Optional nicety; the normal offer flow still works without it.
+    }
   }
 
   /// Fires `GET /goods/{id}` in the background just to count a view.
@@ -95,7 +121,7 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
         context,
         SnackBar(
           content: Text(
-            'Could not send offer: ${e.toString().replaceFirst('ApiException: ', '')}',
+            'Could not send offer: ${e.toString().replaceFirst('ApiException: ', '').replaceFirst('This item already has an active booking.', 'Someone has already requested this item.')}',
           ),
           backgroundColor: AppColors.error,
         ),
@@ -290,6 +316,7 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
           const SizedBox(height: 20),
           DetailPhotoBox(
             photoUrl: good.photoUrl,
+            photos: good.photos,
             icon: Icons.inventory_2_outlined,
             placeholderLabel: 'No photo added for this item',
           ),
@@ -513,19 +540,33 @@ class _GoodDetailScreenState extends State<GoodDetailScreen> {
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: ElevatedButton(
-        onPressed: _isOffering ? null : _offerToCarry,
-        child: _isOffering
-            ? SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.4,
-                  color: AppColors.onPrimary,
+      child: _myBooking != null
+          ? ElevatedButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      BookingDetailScreen(bookingId: _myBooking!.id),
                 ),
-              )
-            : const Text('Offer to Carry This Item'),
-      ),
+              ),
+              child: Text(
+                _myBooking!.status == BookingStatus.pending
+                    ? 'Request sent — view it'
+                    : 'View your booking',
+              ),
+            )
+          : ElevatedButton(
+              onPressed: _isOffering ? null : _offerToCarry,
+              child: _isOffering
+                  ? SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: AppColors.onPrimary,
+                      ),
+                    )
+                  : const Text('Offer to Carry This Item'),
+            ),
     );
   }
 

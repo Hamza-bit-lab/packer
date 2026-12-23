@@ -125,7 +125,10 @@ class _InboxScreenState extends State<InboxScreen> {
             ),
             subtitle: Text(
               (conversation.lastMessage.isMine ? 'You: ' : '') +
-                  conversation.lastMessage.body,
+                  (conversation.lastMessage.body.isEmpty &&
+                          conversation.lastMessage.imageUrl != null
+                      ? '📷 Photo'
+                      : conversation.lastMessage.body),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

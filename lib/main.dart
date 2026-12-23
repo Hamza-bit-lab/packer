@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/providers/preferences_provider.dart';
+import 'core/services/deep_link_router.dart';
 import 'core/services/push_notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/providers/auth_provider.dart';
@@ -82,6 +83,7 @@ class _AuthGateState extends State<AuthGate> {
   int? _skippedVerificationForUserId;
   bool? _onboardingSeen;
   bool _splashDone = false;
+  AuthStatus? _lastStatus;
   Timer? _splashTimer;
 
   @override
@@ -118,7 +120,14 @@ class _AuthGateState extends State<AuthGate> {
 
     // Signed in while a login/register page is still open above the guest
     // feed: close them so the user lands on Home.
-    if (auth.status == AuthStatus.authenticated) {
+    // Only on the moment of signing in, not on every rebuild: otherwise a
+    // screen opened by a push tap is popped again as soon as the user
+    // refreshes (e.g. when the app resumes).
+    final justSignedIn =
+        auth.status == AuthStatus.authenticated &&
+        _lastStatus != AuthStatus.authenticated;
+    _lastStatus = auth.status;
+    if (justSignedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && Navigator.of(context).canPop()) {
           Navigator.of(context).popUntil((r) => r.isFirst);

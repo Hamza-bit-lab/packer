@@ -9,7 +9,7 @@ import '../../../core/models/trip.dart' show PickupMethod;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/city_field.dart';
 import '../../../core/widgets/form_section_card.dart';
-import '../../../core/widgets/photo_picker_field.dart';
+import '../../../core/widgets/multi_photo_field.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/widgets/auth_dropdown_field.dart';
 import '../../auth/widgets/auth_text_field.dart';
@@ -49,7 +49,8 @@ class _GoodFormScreenState extends State<GoodFormScreen> {
   late final TextEditingController _rewardController;
   late String? _currency;
   late PickupMethod _pickupPreference;
-  String? _pickedPhotoPath;
+  final List<String> _pickedPhotoPaths = [];
+  late final List<String> _keptPhotoUrls;
 
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -66,6 +67,7 @@ class _GoodFormScreenState extends State<GoodFormScreen> {
   void initState() {
     super.initState();
     final good = widget.good;
+    _keptPhotoUrls = [...?good?.photos];
     _fromCity = good?.fromCity ?? widget.initialFromCity ?? '';
     _toCity = good?.toCity ?? widget.initialToCity ?? '';
     _descriptionController = TextEditingController(
@@ -94,13 +96,17 @@ class _GoodFormScreenState extends State<GoodFormScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
+    final room = 4 - _keptPhotoUrls.length - _pickedPhotoPaths.length;
+    if (room <= 0) return;
+    final picked = await ImagePicker().pickMultiImage(
       imageQuality: 80,
       maxWidth: 1600,
+      limit: room < 2 ? null : room,
     );
-    if (picked != null && mounted)
-      setState(() => _pickedPhotoPath = picked.path);
+    if (picked.isEmpty || !mounted) return;
+    setState(
+      () => _pickedPhotoPaths.addAll(picked.take(room).map((x) => x.path)),
+    );
   }
 
   bool _termsAgreed = false;
@@ -148,7 +154,8 @@ class _GoodFormScreenState extends State<GoodFormScreen> {
           offeredReward: reward,
           currencyType: _currency,
           pickupPreference: _pickupPreference,
-          photoPath: _pickedPhotoPath,
+          keepPhotos: _keptPhotoUrls,
+          newPhotoPaths: _pickedPhotoPaths,
         );
       } else {
         saved = await repository.create(
@@ -161,7 +168,7 @@ class _GoodFormScreenState extends State<GoodFormScreen> {
           currencyType: _currency!,
           pickupPreference: _pickupPreference,
           termsAccepted: true,
-          photoPath: _pickedPhotoPath,
+          photoPaths: _pickedPhotoPaths,
         );
       }
 
@@ -192,11 +199,14 @@ class _GoodFormScreenState extends State<GoodFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      PhotoPickerField(
-                        pickedPath: _pickedPhotoPath,
-                        existingUrl: widget.good?.photoUrl,
-                        onPick: _pickPhoto,
-                        onClear: () => setState(() => _pickedPhotoPath = null),
+                      MultiPhotoField(
+                        existingUrls: _keptPhotoUrls,
+                        pickedPaths: _pickedPhotoPaths,
+                        onAdd: _pickPhoto,
+                        onRemoveExisting: (i) =>
+                            setState(() => _keptPhotoUrls.removeAt(i)),
+                        onRemovePicked: (i) =>
+                            setState(() => _pickedPhotoPaths.removeAt(i)),
                       ),
                       const SizedBox(height: 16),
                       FormSectionCard(

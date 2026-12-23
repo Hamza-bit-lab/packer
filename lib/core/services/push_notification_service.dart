@@ -5,23 +5,10 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:provider/provider.dart';
 
-import '../../features/auth/providers/auth_provider.dart';
-import '../../features/bookings/screens/booking_detail_screen.dart';
-import '../../features/chat/screens/chat_screen.dart';
-import '../../features/feedback/screens/feature_requests_screen.dart';
-import '../../features/goods/screens/good_detail_screen.dart';
-import '../../features/profile/screens/id_verification_screen.dart';
-import '../../features/trips/screens/trip_detail_screen.dart';
 import '../api/api_client.dart';
 import '../api/device_token_repository.dart';
-import '../api/good_repository.dart';
-import '../api/profile_repository.dart';
-import '../api/trip_repository.dart';
-
-/// Used by [MaterialApp.navigatorKey]; lets push taps navigate on cold start.
-final navigatorKey = GlobalKey<NavigatorState>();
+import 'deep_link_router.dart';
 
 /// Must match the channel created on launch and the backend's channel_id.
 const _androidChannelId = 'packer_notifications';
@@ -121,7 +108,9 @@ class PushNotificationService {
   void _navigateFromPayload(String? payload) {
     if (payload == null || payload.isEmpty) return;
     try {
-      _navigateFromData(Map<String, dynamic>.from(jsonDecode(payload) as Map));
+      DeepLinkRouter.instance.open(
+        Map<String, dynamic>.from(jsonDecode(payload) as Map),
+      );
     } catch (e) {
       debugPrint('Could not read notification payload: $e');
     }
@@ -158,81 +147,8 @@ class PushNotificationService {
     });
   }
 
-  Future<void> _handleTap(RemoteMessage message) =>
-      _navigateFromData(message.data);
-
-  Future<void> _navigateFromData(Map<String, dynamic> data) async {
-    if (!await _waitForNavigator()) return;
-
-    try {
-      final bookingId = int.tryParse(data['booking_id'] ?? '');
-      if (bookingId != null) {
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(
-            builder: (_) => BookingDetailScreen(bookingId: bookingId),
-          ),
-        );
-        return;
-      }
-
-      final client = navigatorKey.currentContext!.read<AuthProvider>().client;
-
-      final tripId = int.tryParse(data['trip_id'] ?? '');
-      if (tripId != null) {
-        final trip = await TripRepository(client).fetchOne(tripId);
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(builder: (_) => TripDetailScreen(trip: trip)),
-        );
-        return;
-      }
-
-      final goodId = int.tryParse(data['good_id'] ?? '');
-      if (goodId != null) {
-        final good = await GoodRepository(client).fetchOne(goodId);
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(builder: (_) => GoodDetailScreen(good: good)),
-        );
-        return;
-      }
-
-      final senderId = int.tryParse(data['sender_id'] ?? '');
-      if (data['type'] == 'new_message' && senderId != null) {
-        final otherParty = await ProfileRepository(
-          client,
-        ).fetchPublicProfile(senderId);
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(builder: (_) => ChatScreen(otherParty: otherParty)),
-        );
-        return;
-      }
-
-      if (data['type'] == 'feature_request_status' ||
-          data['type'] == 'feature_request_votes') {
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(builder: (_) => const FeatureRequestsScreen()),
-        );
-        return;
-      }
-
-      // An ID verification review has a fixed destination, no id needed.
-      if (data['type'] == 'id_verification_reviewed') {
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(builder: (_) => const IdVerificationScreen()),
-        );
-      }
-    } catch (e) {
-      debugPrint('Could not navigate from notification tap: $e');
-    }
-  }
-
-  /// Polls briefly for the navigator on cold start instead of dropping the tap.
-  Future<bool> _waitForNavigator() async {
-    for (var attempt = 0; attempt < 50; attempt++) {
-      if (navigatorKey.currentState != null) return true;
-      await Future.delayed(const Duration(milliseconds: 200));
-    }
-    return false;
-  }
+  void _handleTap(RemoteMessage message) =>
+      DeepLinkRouter.instance.open(message.data, key: message.messageId);
 
   Future<void> registerForCurrentUser(ApiClient client) async {
     // Best-effort: must never throw into the caller.

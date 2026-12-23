@@ -166,7 +166,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SectionHeader(
-                    title: 'My Posts',
+                    title: 'My Listings',
                     subtitle: _showingTrips
                         ? "Routes you're traveling with spare luggage space"
                         : 'Things you want someone to carry for you',

@@ -14,6 +14,7 @@ class AuthTextField extends StatefulWidget {
     this.textInputAction = TextInputAction.next,
     this.readOnly = false,
     this.onTap,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   final String label;
@@ -24,6 +25,7 @@ class AuthTextField extends StatefulWidget {
   final String? Function(String?)? validator;
   final TextInputAction textInputAction;
   final bool readOnly;
+  final TextCapitalization textCapitalization;
   final VoidCallback? onTap;
 
   @override
@@ -42,6 +44,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
       textInputAction: widget.textInputAction,
       validator: widget.validator,
       readOnly: widget.readOnly,
+      textCapitalization: widget.textCapitalization,
       onTap: widget.onTap,
       style: TextStyle(fontSize: 15, color: AppColors.textPrimary),
       decoration: InputDecoration(

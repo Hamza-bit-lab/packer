@@ -29,6 +29,8 @@ class NotificationRepository {
 
   Future<void> markAllRead() => _client.post('/notifications/read-all', {});
 
+  Future<void> delete(String id) => _client.delete('/notifications/$id');
+
   /// Which notification categories the user wants (in-app and push).
   Future<User> updatePreferences({
     bool? notifyBookings,

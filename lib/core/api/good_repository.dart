@@ -31,19 +31,25 @@ class GoodRepository {
     required String currencyType,
     required PickupMethod pickupPreference,
     required bool termsAccepted,
-    String? photoPath,
+    List<String> photoPaths = const [],
   }) async {
-    final response = await _client.postMultipart('/goods', {
-      'from_city': fromCity,
-      'to_city': toCity,
-      'item_description': itemDescription,
-      'receiver_email': receiverEmail,
-      'weight_kg': '$weightKg',
-      'offered_reward': '$offeredReward',
-      'currency_type': currencyType,
-      'pickup_preference': pickupPreference.apiValue,
-      'terms_accepted': '$termsAccepted',
-    }, filePath: photoPath);
+    final response = await _client.postMultipart(
+      '/goods',
+      {
+        'from_city': fromCity,
+        'to_city': toCity,
+        'item_description': itemDescription,
+        'receiver_email': receiverEmail,
+        'weight_kg': '$weightKg',
+        'offered_reward': '$offeredReward',
+        'currency_type': currencyType,
+        'pickup_preference': pickupPreference.apiValue,
+        'terms_accepted': '$termsAccepted',
+      },
+      extraFiles: {
+        for (var i = 0; i < photoPaths.length; i++) 'photos[$i]': photoPaths[i],
+      },
+    );
     return Good.fromJson(response['data'] as Map<String, dynamic>);
   }
 
@@ -57,7 +63,8 @@ class GoodRepository {
     double? offeredReward,
     String? currencyType,
     PickupMethod? pickupPreference,
-    String? photoPath,
+    List<String> keepPhotos = const [],
+    List<String> newPhotoPaths = const [],
   }) async {
     final response = await _client.patchMultipart(
       '/goods/$id',
@@ -71,9 +78,15 @@ class GoodRepository {
         if (currencyType != null) 'currency_type': currencyType,
         if (pickupPreference != null)
           'pickup_preference': pickupPreference.apiValue,
+        // Tells the server the photo list was reviewed (even if now empty).
+        'photos_sync': '1',
+        for (var i = 0; i < keepPhotos.length; i++)
+          'keep_photos[$i]': keepPhotos[i],
       },
-      filePath: photoPath,
-      fileField: 'photo',
+      extraFiles: {
+        for (var i = 0; i < newPhotoPaths.length; i++)
+          'photos[$i]': newPhotoPaths[i],
+      },
     );
     return Good.fromJson(response['data'] as Map<String, dynamic>);
   }

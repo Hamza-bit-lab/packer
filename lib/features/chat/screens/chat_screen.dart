@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/api/message_repository.dart';
@@ -119,7 +122,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   bool _hasChanged(List<ChatMessage> fresh) {
     if (fresh.length != _messages.length) return true;
-    return fresh.isNotEmpty && fresh.last.id != _messages.last.id;
+    if (fresh.isNotEmpty && fresh.last.id != _messages.last.id) return true;
+    // Same messages, but the other person may have just read some of them.
+    int seen(List<ChatMessage> m) => m.where((x) => x.readAt != null).length;
+    return seen(fresh) != seen(_messages);
   }
 
   bool _isNearBottom() {
@@ -190,6 +196,99 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           selection: TextSelection.collapsed(offset: body.length),
         );
       }
+      AppToast.show(
+        context,
+        SnackBar(
+          content: Text(e.toString().replaceFirst('ApiException: ', '')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSending = false);
+    }
+  }
+
+  Future<void> _attachPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.of(context).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    final picked = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 80,
+      maxWidth: 1600,
+    );
+    if (picked == null || !mounted) return;
+
+    final caption = _bodyController.text.trim();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Send this photo?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.file(
+                File(picked.path),
+                height: 260,
+                fit: BoxFit.cover,
+              ),
+            ),
+            if (caption.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(caption, style: const TextStyle(fontSize: 13.5)),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Send'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    setState(() => _isSending = true);
+    try {
+      final message = await _repository.sendImage(
+        widget.otherParty.id,
+        picked.path,
+        caption: caption,
+      );
+      if (!mounted) return;
+      _bodyController.clear();
+      _sendEpoch++;
+      setState(() => _messages = [..._messages, message]);
+      _scrollToBottom();
+    } catch (e) {
+      if (!mounted) return;
       AppToast.show(
         context,
         SnackBar(
@@ -302,6 +401,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ),
         child: Row(
           children: [
+            IconButton(
+              onPressed: _isSending ? null : _attachPhoto,
+              tooltip: 'Send a photo',
+              icon: Icon(
+                Icons.add_photo_alternate_outlined,
+                color: AppColors.textSecondary,
+              ),
+            ),
             Expanded(
               child: TextField(
                 controller: _bodyController,
@@ -358,30 +465,133 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final alignment = message.isMine
-        ? Alignment.centerRight
-        : Alignment.centerLeft;
-    final color = message.isMine ? AppColors.accent : AppColors.field;
-    final textColor = message.isMine ? Colors.white : AppColors.textPrimary;
+    final mine = message.isMine;
+    final alignment = mine ? Alignment.centerRight : Alignment.centerLeft;
+    final color = mine ? AppColors.accent : AppColors.field;
+    final textColor = mine ? Colors.white : AppColors.textPrimary;
+    final metaColor = mine ? Colors.white70 : AppColors.textSecondary;
     final radius = BorderRadius.only(
       topLeft: const Radius.circular(16),
       topRight: const Radius.circular(16),
-      bottomLeft: Radius.circular(message.isMine ? 16 : 4),
-      bottomRight: Radius.circular(message.isMine ? 4 : 16),
+      bottomLeft: Radius.circular(mine ? 16 : 4),
+      bottomRight: Radius.circular(mine ? 4 : 16),
     );
+    final hasImage = message.imageUrl != null;
+    final time = TimeOfDay.fromDateTime(
+      message.createdAt.toLocal(),
+    ).format(context);
 
     return Align(
       alignment: alignment,
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        padding: EdgeInsets.fromLTRB(
+          hasImage ? 4 : 14,
+          hasImage ? 4 : 9,
+          hasImage ? 4 : 14,
+          6,
+        ),
         constraints: BoxConstraints(
           maxWidth: MediaQuery.of(context).size.width * 0.72,
         ),
         decoration: BoxDecoration(color: color, borderRadius: radius),
-        child: Text(
-          message.body,
-          style: TextStyle(color: textColor, fontSize: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hasImage)
+              GestureDetector(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    fullscreenDialog: true,
+                    builder: (_) => _FullScreenImage(url: message.imageUrl!),
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: CachedNetworkImage(
+                    imageUrl: message.imageUrl!,
+                    width: double.infinity,
+                    height: 200,
+                    fit: BoxFit.cover,
+                    placeholder: (_, _) => SizedBox(
+                      height: 200,
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: metaColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (message.body.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  hasImage ? 10 : 0,
+                  hasImage ? 8 : 0,
+                  hasImage ? 10 : 0,
+                  0,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    message.body,
+                    style: TextStyle(color: textColor, fontSize: 14),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: EdgeInsets.only(top: 3, right: hasImage ? 6 : 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    time,
+                    style: TextStyle(color: metaColor, fontSize: 10.5),
+                  ),
+                  if (mine) ...[
+                    const SizedBox(width: 4),
+                    // One tick = delivered, two mint ticks = they opened the chat.
+                    Icon(
+                      message.readAt != null
+                          ? Icons.done_all_rounded
+                          : Icons.done_rounded,
+                      size: 15,
+                      color: message.readAt != null
+                          ? AppColors.primary
+                          : Colors.white70,
+                      semanticLabel: message.readAt != null ? 'Seen' : 'Sent',
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FullScreenImage extends StatelessWidget {
+  const _FullScreenImage({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: InteractiveViewer(
+        child: Center(
+          child: CachedNetworkImage(imageUrl: url, fit: BoxFit.contain),
         ),
       ),
     );

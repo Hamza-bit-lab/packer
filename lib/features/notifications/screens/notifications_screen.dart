@@ -1,24 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/api/good_repository.dart';
 import '../../../core/api/notification_repository.dart';
-import '../../../core/api/profile_repository.dart';
-import '../../../core/api/trip_repository.dart';
 import '../../../core/models/app_notification.dart';
+import '../../../core/services/deep_link_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/skeleton.dart';
 import '../../auth/providers/auth_provider.dart';
-import '../../bookings/screens/booking_detail_screen.dart';
-import '../../chat/screens/chat_screen.dart';
 import '../../feed/widgets/date_format.dart';
-import '../../feedback/screens/feature_requests_screen.dart';
-import '../../goods/screens/good_detail_screen.dart';
-import '../../profile/screens/id_verification_screen.dart';
-import '../../trips/screens/trip_detail_screen.dart';
 import '../providers/notification_provider.dart';
-import '../../../core/widgets/app_toast.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -34,7 +27,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _isLoadingMore = false;
   bool _hasMore = false;
   String? _errorMessage;
-  String? _openingNotificationId;
   int _page = 1;
 
   @override
@@ -66,12 +58,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         );
         _hasMore = result.hasMore;
       });
-      if (reset) {
-        // Only the first page needs this — it marks every unread
-        // notification as read server-side, not just this page's.
-        await _repository.markAllRead();
-        if (mounted) context.read<NotificationProvider>().clear();
+      // Chat alerts never show here, so don't let them keep the bell lit.
+      for (final n in result.items.where(
+        (n) => n.type == 'new_message' && n.isUnread,
+      )) {
+        unawaited(_repository.markRead(n.id).catchError((_) {}));
       }
+      if (mounted) unawaited(context.read<NotificationProvider>().refreshNow());
     } catch (_) {
       if (!mounted) return;
       setState(
@@ -94,86 +87,53 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await _load(reset: false);
   }
 
-  Future<void> _open(AppNotification notification) async {
-    if (_openingNotificationId != null) return;
-
-    final auth = context.read<AuthProvider>();
-    setState(() => _openingNotificationId = notification.id);
-
+  Future<void> _markRead(AppNotification notification) async {
+    final index = _notifications.indexWhere((n) => n.id == notification.id);
+    if (index == -1) return;
+    setState(
+      () =>
+          _notifications[index] = notification.copyWith(readAt: DateTime.now()),
+    );
     try {
-      if (notification.bookingId != null) {
-        if (!mounted) return;
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) =>
-                BookingDetailScreen(bookingId: notification.bookingId!),
-          ),
-        );
-        return;
-      }
-
-      if (notification.tripId != null) {
-        final trip = await TripRepository(
-          auth.client,
-        ).fetchOne(notification.tripId!);
-        if (!mounted) return;
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => TripDetailScreen(trip: trip)));
-        return;
-      }
-
-      if (notification.goodId != null) {
-        final good = await GoodRepository(
-          auth.client,
-        ).fetchOne(notification.goodId!);
-        if (!mounted) return;
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => GoodDetailScreen(good: good)));
-        return;
-      }
-
-      if (notification.senderId != null) {
-        final otherParty = await ProfileRepository(
-          auth.client,
-        ).fetchPublicProfile(notification.senderId!);
-        if (!mounted) return;
-        await Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ChatScreen(otherParty: otherParty)),
-        );
-        return;
-      }
-
-      if (notification.type == 'feature_request_status' ||
-          notification.type == 'feature_request_votes') {
-        if (!mounted) return;
-        await Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const FeatureRequestsScreen()),
-        );
-        return;
-      }
-
-      // An ID verification review has a fixed destination, no id needed.
-      if (notification.type == 'id_verification_reviewed') {
-        if (!mounted) return;
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const IdVerificationScreen()));
-        return;
-      }
-    } catch (e) {
-      if (!mounted) return;
-      AppToast.show(
-        context,
-        SnackBar(
-          content: Text(e.toString().replaceFirst('ApiException: ', '')),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _openingNotificationId = null);
+      await _repository.markRead(notification.id);
+    } catch (_) {
+      // The list refreshes from the server next time anyway.
     }
+    if (mounted) unawaited(context.read<NotificationProvider>().refreshNow());
+  }
+
+  Future<void> _markAllRead() async {
+    final now = DateTime.now();
+    setState(() {
+      for (var i = 0; i < _notifications.length; i++) {
+        _notifications[i] = _notifications[i].copyWith(readAt: now);
+      }
+    });
+    try {
+      await _repository.markAllRead();
+    } catch (_) {}
+    if (mounted) context.read<NotificationProvider>().clear();
+  }
+
+  Future<void> _delete(AppNotification notification) async {
+    setState(() => _notifications.removeWhere((n) => n.id == notification.id));
+    try {
+      await _repository.delete(notification.id);
+    } catch (_) {
+      if (!mounted) return;
+      _load();
+    }
+    if (mounted) unawaited(context.read<NotificationProvider>().refreshNow());
+  }
+
+  /// Same routing as a push tap, but the list stays underneath so Back
+  /// returns here.
+  void _open(AppNotification notification) {
+    if (notification.isUnread) _markRead(notification);
+    DeepLinkRouter.instance.open({
+      ...notification.data,
+      'type': notification.type,
+    }, resetStack: false);
   }
 
   @override
@@ -183,9 +143,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         bottom: false,
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 20, 24, 8),
-              child: SectionHeader(title: 'Notifications'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+              child: SectionHeader(
+                title: 'Notifications',
+                trailing: _notifications.any((n) => n.isUnread)
+                    ? TextButton(
+                        onPressed: _markAllRead,
+                        child: const Text('Mark all as read'),
+                      )
+                    : null,
+              ),
             ),
             Expanded(child: _buildBody()),
           ],
@@ -224,24 +192,33 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         children: [
           if (unread.isNotEmpty) ...[
             const _SectionLabel('New'),
-            for (final notification in unread)
-              _NotificationRow(
-                notification: notification,
-                isOpening: _openingNotificationId == notification.id,
-                onTap: () => _open(notification),
-              ),
+            for (final notification in unread) _swipeable(notification),
           ],
           if (read.isNotEmpty) ...[
             _SectionLabel('Earlier', topPadding: unread.isNotEmpty ? 12 : 0),
-            for (final notification in read)
-              _NotificationRow(
-                notification: notification,
-                isOpening: _openingNotificationId == notification.id,
-                onTap: () => _open(notification),
-              ),
+            for (final notification in read) _swipeable(notification),
           ],
           _buildFooter(),
         ],
+      ),
+    );
+  }
+
+  Widget _swipeable(AppNotification notification) {
+    return Dismissible(
+      key: ValueKey(notification.id),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) => _delete(notification),
+      background: Container(
+        color: AppColors.error,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+      ),
+      child: _NotificationRow(
+        notification: notification,
+        isOpening: false,
+        onTap: () => _open(notification),
       ),
     );
   }

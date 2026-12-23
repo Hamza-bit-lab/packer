@@ -349,19 +349,31 @@ class _ShipmentDetailsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Shipment details',
+            'What is being sent',
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Text(
             booking.good.itemDescription,
-            style: TextStyle(color: AppColors.textPrimary, fontSize: 13.5),
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              height: 1.35,
+            ),
           ),
           const SizedBox(height: 14),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
+              StatusPill(
+                icon: Icons.payments_outlined,
+                label: booking.payer == Payer.receiver
+                    ? 'Receiver pays'
+                    : 'Sender pays',
+                color: AppColors.onSkyTint,
+              ),
               StatusPill(
                 icon: Icons.flight_rounded,
                 label: booking.trip.airlineName,

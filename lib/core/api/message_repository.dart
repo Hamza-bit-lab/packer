@@ -33,4 +33,19 @@ class MessageRepository {
     });
     return ChatMessage.fromJson(response['data'] as Map<String, dynamic>);
   }
+
+  /// A photo, with an optional caption.
+  Future<ChatMessage> sendImage(
+    int otherUserId,
+    String imagePath, {
+    String caption = '',
+  }) async {
+    final response = await _client.postMultipart(
+      '/users/$otherUserId/messages',
+      {if (caption.isNotEmpty) 'body': caption},
+      filePath: imagePath,
+      fileField: 'image',
+    );
+    return ChatMessage.fromJson(response['data'] as Map<String, dynamic>);
+  }
 }

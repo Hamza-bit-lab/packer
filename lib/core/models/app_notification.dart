@@ -33,6 +33,16 @@ class AppNotification {
 
   bool get isUnread => readAt == null;
 
+  AppNotification copyWith({DateTime? readAt}) => AppNotification(
+    id: id,
+    type: type,
+    title: title,
+    body: body,
+    data: data,
+    readAt: readAt ?? this.readAt,
+    createdAt: createdAt,
+  );
+
   int? get bookingId => data['booking_id'] as int?;
 
   int? get tripId => data['trip_id'] as int?;
